@@ -1,0 +1,4 @@
+{{- /* Copy takes a decoded destination relative to the site. Hugo adds the baseURL path when it publishes the URL. */ -}}
+{{- $path := (urls.Parse .resource.RelPermalink).Path -}}
+{{- $basePath := (urls.Parse .baseURL).Path -}}
+{{- return (strings.TrimPrefix (printf "%s/" (strings.TrimSuffix "/" $basePath)) $path) -}}

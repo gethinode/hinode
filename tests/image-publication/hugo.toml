@@ -1,0 +1,37 @@
+title = 'Image publication'
+disableKinds = ['home', 'section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
+
+[[module.mounts]]
+  source = 'content'
+  target = 'content'
+[[module.mounts]]
+  source = 'layouts'
+  target = 'layouts'
+# Reuse a small raster fixture for the spaced bundle image and the plain asset.
+[[module.mounts]]
+  source = '../templates/assets/img/asset-sibling.png'
+  target = 'content/bundle/x 1.png'
+[[module.mounts]]
+  source = '../templates/assets/img/asset-sibling.png'
+  target = 'assets/images/sub/plain.png'
+[[module.mounts]]
+  source = '../../layouts/_partials/head'
+  target = 'layouts/_partials/head'
+[[module.mounts]]
+  source = '../../layouts/_partials/assets'
+  target = 'layouts/_partials/assets'
+[[module.mounts]]
+  source = '../../layouts/_partials/utilities'
+  target = 'layouts/_partials/utilities'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/layouts/_partials/utilities'
+  target = 'layouts/_partials/utilities'
+[[module.mounts]]
+  source = '../../data/structures'
+  target = 'data/structures'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/data/structures'
+  target = 'data/structures'
+[[module.mounts]]
+  source = '../../i18n'
+  target = 'i18n'

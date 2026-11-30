@@ -72,12 +72,16 @@
 {{ if not $error }}
     {{ $scaled := "" }}
     {{ if eq $args.transform "fill" }}
-        {{- $scaled = $img.Fill (printf "%dx%d %s %s" $width $height $args.anchor $args.format) -}}
+        {{- $options := slice (printf "%dx%d" $width $height) -}}
+        {{- with $args.anchor -}}
+            {{- $options = $options | append . -}}
+        {{- end -}}
+        {{- $scaled = $img.Fill (delimit ($options | append $args.format) " ") -}}
     {{ else }}
         {{- $scaled = $img.Fit (printf "%dx%d %s" $width $height $args.format) -}}
     {{ end }}
 
-    {{- $clean := path.Ext $img.RelPermalink -}}
+    {{- $path := partial "assets/helpers/image-publication-path.html" (dict "resource" $img "baseURL" $page.Site.BaseURL) -}}
     {{ $destination := "" }}
     {{ if $args.anchor }}
         {{ $destination = printf "-%dx%d-%s.%s" $width $height (lower $args.anchor) $args.format }}
@@ -85,7 +89,7 @@
         {{ $destination = printf "-%dx%d.%s" $width $height $args.format }}
     {{ end }}
 
-    {{- $scaled = $scaled | resources.Copy (replace $img.RelPermalink $clean $destination) -}}
+    {{- $scaled = $scaled | resources.Copy (print (strings.TrimSuffix (path.Ext $path) $path) $destination) -}}
     {{- if or $args.absoluteUrl $args.absoluteURL -}}
         {{- $element = $scaled.Permalink -}}
     {{- else -}}
