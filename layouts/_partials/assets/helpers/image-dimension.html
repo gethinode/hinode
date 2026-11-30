@@ -35,6 +35,7 @@
 {{- $height := or $args.imageHeight $args.height -}}
 {{- $width := or $args.imageWidth $args.width -}}
 {{- $targetURL := "" -}}
+{{- $bundleSrc := "" -}}
 {{- $set := "" -}}
 
 {{/* Split url into base and anchor when applicable (only relevant for vector images) */}}
@@ -118,6 +119,12 @@
         )}}
     {{ end }}
 {{ else if and $args.ratio (ne $args.ratio "auto") }}
+    {{/* Keep a matching bare bundle filename relative through the Hugo adapter. */}}
+    {{ if and $args.page (eq $hook "hugo") (not $isStatic) (eq (path.Base $src) $src) }}
+        {{ with $args.page.Resources.Get $src }}
+            {{ if (try .Width).Value }}{{- $bundleSrc = print "./" $src -}}{{ end }}
+        {{ end }}
+    {{ end }}
     {{ $transform = "fill" }}
     {{ $dims = partial "assets/helpers/GetDimension.html" (dict "ratio" $args.ratio) }}
     {{ if not $dims }}{{ errorf "partial [assets/image.html] - Cannot find dimension data: %s" $args.ratio }}{{ end }}
@@ -168,9 +175,17 @@
 
 {{/* Generate image url */}}
 {{ if or (hasSuffix $src "svg") $isStatic $args.plain }}
-    {{- $targetURL = partial "utilities/GetStaticURL" (dict "url" $staticPath) -}}
+    {{/* A plain bundle resource still needs Hugo to publish its original file. */}}
+    {{ if and $args.plain $args.page (not (or $data $isURL $isStatic (hasPrefix $src "/"))) }}
+        {{ with $args.page.Resources.Get $src }}
+            {{- $targetURL = .RelPermalink -}}
+        {{ end }}
+    {{ end }}
+    {{ if not $targetURL }}
+        {{- $targetURL = partial "utilities/GetStaticURL" (dict "url" $staticPath) -}}
+    {{ end }}
 {{ else if (gt (len $dims) 0) }}
-    {{- $targetURL = partial "assets/helpers/image-set.html" (dict
+    {{- $targetArgs := dict
         "page"          $args.page
         "src"           $src
         "img"           (partial "utilities/OmitEmpty.html" $img)
@@ -180,7 +195,17 @@
         "hook"          $hook
         "format"        "png"
         "include-width" false
-    )}}
+    -}}
+    {{ if $bundleSrc }}
+        {{/* Preserve the existing site-level fallback when a bundle image cannot be processed. */}}
+        {{ with (try (partial "assets/helpers/image-set.html" (merge $targetArgs (dict "src" $bundleSrc)))).Value }}
+            {{- $targetURL = . -}}
+            {{- $src = $bundleSrc -}}
+        {{ end }}
+    {{ end }}
+    {{ if not $targetURL }}
+        {{- $targetURL = partial "assets/helpers/image-set.html" $targetArgs -}}
+    {{ end }}
     {{ if $args.imageset }}
         {{- $set = partial "assets/helpers/image-set.html" (dict
             "page"          $args.page

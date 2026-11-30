@@ -26,12 +26,17 @@ function build (name, mount) {
   assert.equal(result.status, 0, result.stdout + result.stderr)
   const html = readFileSync(path.join(destination, 'bundle', 'index.html'), 'utf8')
   const tags = new Map()
+  const responsive = new Map()
   for (const { attrs } of parseFragment(html).childNodes) {
     const values = Object.fromEntries((attrs || []).map(({ name, value }) => [name, value]))
-    if (values.id) tags.set(values.id, values.src)
+    if (values.id || values.alt) {
+      const name = values.id || values.alt
+      tags.set(name, values.src)
+      responsive.set(name, values.srcset || '')
+    }
     if (values.property === 'og:image') tags.set('og:image', values.content)
   }
-  return { destination, resources, tags }
+  return { destination, resources, tags, responsive }
 }
 
 function dimensions (filename) {
@@ -54,7 +59,10 @@ for (const [name, mount] of [['root', ''], ['subpath', '/sub']]) {
       ['relative', '/bundle/x%201-21x11.png', false, [21, 11]],
       ['anchored', '/bundle/caf%C3%A9-4x4-topleft.png', true, [4, 4]],
       ['fit', '/images/sub/plain-2x1.png', false, [2, 1]],
-      ['og:image', '/bundle/x%201-1280x640.png', true, [1280, 640]]
+      ['og:image', '/bundle/x%201-1280x640.png', true, [1280, 640]],
+      ['bundle-crop', '/bundle/caf%C3%A9-1400x788.png', false, [1400, 788]],
+      ['bundle-plain', '/bundle/caf%C3%A9.png', false, [12, 8]],
+      ['explicit-site-crop', '/caf%C3%A9-1400x788.png', false, [1400, 788]]
     ]) {
       test(`${name}: ${tag} uses the published PNG`, () => {
         const url = output.tags.get(tag)
@@ -62,6 +70,14 @@ for (const [name, mount] of [['root', ''], ['subpath', '/sub']]) {
         assert.deepEqual(dimensions(publishedFile(output, mount, tag)), size)
       })
     }
+    test(`${name}: responsive crop uses the bundle candidate`, () => {
+      assert.equal(output.responsive.get('bundle-crop'), mount + '/bundle/caf%C3%A9-1400x788.webp 1400w')
+      assert.equal(output.responsive.get('bundle-plain'), '')
+    })
+    test(`${name}: an unreadable bundle image keeps the permissive fallback`, () => {
+      assert.equal(output.tags.get('corrupt-bundle-crop'), '')
+      assert.equal(output.tags.get('truncated-bundle-crop'), '')
+    })
     test(`${name}: explicit anchor matches the native Fill crop`, () => {
       const adapter = readFileSync(publishedFile(output, mount, 'anchored'))
       const native = readFileSync(publishedFile(output, mount, 'native-anchored'))

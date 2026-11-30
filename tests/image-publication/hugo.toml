@@ -35,3 +35,12 @@ disableKinds = ['home', 'section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robots
 [[module.mounts]]
   source = '../../i18n'
   target = 'i18n'
+[[module.mounts]]
+  source = '../templates/content/og-image/feature-wins/cover.png'
+  target = 'assets/café.png'
+[[module.mounts]]
+  source = '../templates/content/og-image/empty-thumbnail/x.png'
+  target = 'content/bundle/empty.png'
+[[module.mounts]]
+  source = '../templates/content/og-image/truncated-thumbnail/x.jpg'
+  target = 'content/bundle/truncated.jpg'
