@@ -116,7 +116,7 @@
   },
   "devDependencies": {
     "@bookshop/hugo-engine": "3.20.0",
-    "@commitlint/cli": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
     "@semantic-release/exec": "^7.1.0",
