@@ -186,10 +186,9 @@
      a "?", and does not escape a "%", so for an image named with one of
      them the file name comes from the name of the image instead, and in
      the path each of the three becomes a hyphen: "feature#1.png" gives
-     "feature-1-1280x640.png". The png is not always next to the image.
-     The path of a permalink starts with the path of the baseURL, so with
-     a baseURL of "https://example.org/sub/" the png is published under
-     public/sub/. A "%2F" in the name of the image decodes to a "/", so
+     "feature-1-1280x640.png". The Copy destination is relative to the site.
+     Hugo adds the baseURL path to the published URL. A "%2F" in the name
+     of the image decodes to a "/", so
      "feature%2F.png" gives "feature/feature-2F-1280x640.png", one
      directory down. */}}
 {{ define "_partials/inline/seo/preview-fill.html" -}}
@@ -197,7 +196,7 @@
     {{- with (partial "utilities/GetImage.html" (dict "url" .url "page" .page)).resource -}}
         {{- $fill := .Fill "1280x640 png" -}}
         {{- if $fill.Width -}}
-            {{- $path := (urls.Parse .RelPermalink).Path -}}
+            {{- $path := partial "assets/helpers/image-publication-path.html" (dict "resource" . "baseURL" $.page.Site.BaseURL) -}}
             {{- $file := path.Base $path -}}
             {{- if findRE `[#?%]` .Name 1 }}{{ $file = path.Base .Name }}{{ end -}}
             {{- $name := path.Join (path.Dir $path) (printf "%s-1280x640.png" (strings.TrimSuffix (path.Ext $file) $file)) -}}

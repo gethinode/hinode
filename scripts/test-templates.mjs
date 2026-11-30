@@ -216,3 +216,5 @@ for (const environment of environments) {
 }
 // This separate fixture intentionally disables home; retain its existing strict-image checks.
 run(process.execPath, ['scripts/test-strict-images.cjs'])
+
+run(process.execPath, ['--test', 'scripts/test-image-publication.mjs'])

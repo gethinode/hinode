@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>{{ partial "head/seo.html" . }}</head>
+<body>
+  {{ $image := .Resources.Get "x 1.png" }}
+  {{ $accented := .Resources.Get "café.png" }}
+  {{ $asset := resources.Get "images/sub/plain.png" }}
+  {{ $fill := dict "page" . "format" "png" "transform" "fill" "image-width" 21 "image-height" 11 }}
+  {{ $relative := merge $fill (dict "img" $image "url-file" "x 1.png") }}
+  {{ $anchored := merge $fill (dict "img" $accented "url-file" "café.png" "image-width" 4 "image-height" 4 "anchor" "TopLeft" "absolute-url" true) }}
+  {{ $fit := dict "page" . "img" $asset "url-file" "plain.png" "format" "png" "transform" "fit" "image-width" 2 "image-height" 1 }}
+  <img id="relative" src="{{ partial "assets/adapters/hugo.html" $relative }}" alt="">
+  <img id="anchored" src="{{ partial "assets/adapters/hugo.html" $anchored }}" alt="">
+  <img id="fit" src="{{ partial "assets/adapters/hugo.html" $fit }}" alt="">
+  <img id="native-fill" src="{{ ($image.Fill "21x11 png").RelPermalink }}" alt="">
+  <img id="native-anchored" src="{{ ($accented.Fill "4x4 TopLeft png").RelPermalink }}" alt="">
+</body>
+</html>
