@@ -34,6 +34,7 @@
      uses Hugo directly when the running version can process it. */}}
 {{- $processable := slice "image/png" "image/jpeg" "image/gif" "image/tiff" "image/bmp" "image/webp" -}}
 {{- $needsRasterFallback := false -}}
+{{- $thumbnailFailed := false -}}
 {{- $.Scratch.Set "thumbnail-omitted" false -}}
 {{- $source := "" -}}
 {{- $sourceURL := "" -}}
@@ -75,25 +76,42 @@
     {{ $needsRasterFallback = or (in (slice "image/heic" "image/heif" "image/svg+xml") $type) (and $avif (not (reflect.IsImageResourceProcessable .))) -}}
     {{ if or (in $processable $type) (and $avif (not $needsRasterFallback)) -}}
         {{ with try (partial "inline/seo/preview-fill.html" (dict "page" $ "url" $sourceURL "resource" .)) -}}
-            {{ if not .Err }}{{ $imgURL = .Value }}{{ end -}}
+            {{ if not .Err -}}
+                {{ $imgURL = .Value.url -}}
+                {{ $thumbnailFailed = and $thumbnail .Value.failed -}}
+            {{ end -}}
         {{ end -}}
     {{ end -}}
 {{ end -}}
 
+{{- $strictFailure := and $thumbnailFailed (.Site.Params.debugging.failOnMissingImage | default false) -}}
+{{ if $thumbnailFailed -}}
+    {{ partial (cond $strictFailure "utilities/LogErr.html" "utilities/LogWarn.html") (dict
+        "partial" "head/seo.html"
+        "warnid" "warn-thumbnail-processing"
+        "msg" "Cannot process thumbnail"
+        "details" (slice (printf "Cannot process local thumbnail %q" $sourceURL))
+        "file" .File
+    ) -}}
+{{ end -}}
 {{ if $imgURL -}}
     {{ $imgWidth = 1280 }}{{ $imgHeight = 640 }}{{ $imgType = "image/png" -}}
-{{ else if $needsRasterFallback -}}
+{{ else if $strictFailure -}}
+    {{ $.Scratch.Set "thumbnail-omitted" true -}}
+{{ else if or $needsRasterFallback $thumbnailFailed -}}
     {{ with partial "inline/seo/raster-fallback.html" . -}}
         {{ $imgURL = .url }}{{ $imgType = .type }}{{ $imgWidth = .width }}{{ $imgHeight = .height -}}
     {{ else -}}
         {{ $.Scratch.Set "thumbnail-omitted" true -}}
-        {{ partial "utilities/LogWarn.html" (dict
-            "partial" "head/seo.html"
-            "warnid" "warn-no-compatible-thumbnail"
-            "msg" "No compatible thumbnail fallback"
-            "details" (slice (printf "Configure a JPEG, GIF, or PNG preview for %q" $sourceURL))
-            "file" .File
-        ) -}}
+        {{ if $needsRasterFallback -}}
+            {{ partial "utilities/LogWarn.html" (dict
+                "partial" "head/seo.html"
+                "warnid" "warn-no-compatible-thumbnail"
+                "msg" "No compatible thumbnail fallback"
+                "details" (slice (printf "Configure a JPEG, GIF, or PNG preview for %q" $sourceURL))
+                "file" .File
+            ) -}}
+        {{ end -}}
     {{ end -}}
 {{ else if $thumbnail -}}
     {{/* Any other thumbnail keeps the image-dimension.html path: a file
@@ -173,15 +191,10 @@
 
 {{ partial "head/structured-data.html" . }}
 
-{{/* Returns the url of a 1280x640 png filled from the image at "url",
-     after utilities/GetImage.html has looked it up and turned it upright,
-     or "" when there is no such png. head/seo.html calls it inside try,
-     which catches the error that Fill returns for an image it cannot
-     decode. Fill leaves an empty file in the image cache then, and from
-     the third build with that cache on it returns that file instead of an
-     error: a png with a width of 0, which the guard below turns away. The
-     fill is made here, rather than by assets/adapters/hugo.html, because
-     the adapter returns only a url and the guard needs the image.
+{{/* Publish the cropped PNG and report processing failures to the caller.
+     URL and publication failures use the caller's existing try block.
+     Keeping the crop in a separate try lets the caller distinguish an
+     unreadable thumbnail from a URL Hugo cannot publish.
 
      The path of the png is the decoded path of the permalink of the image,
      with "-1280x640.png" in place of the extension, such as
@@ -197,7 +210,21 @@
      "feature%2F.png" gives "feature/feature-2F-1280x640.png", one
      directory down. */}}
 {{ define "_partials/inline/seo/preview-fill.html" -}}
-    {{- $url := "" -}}
+    {{- $result := dict "url" "" "failed" true -}}
+    {{- with (try (partial "inline/seo/preview-crop.html" .)).Value -}}
+        {{- $image := .image -}}
+        {{- $path := partial "assets/helpers/image-publication-path.html" (dict "resource" $image "baseURL" $.page.Site.BaseURL) -}}
+        {{- $file := path.Base $path -}}
+        {{- if findRE `[#?%]` $image.Name 1 }}{{ $file = path.Base $image.Name }}{{ end -}}
+        {{- $name := path.Join (path.Dir $path) (printf "%s-1280x640.png" (strings.TrimSuffix (path.Ext $file) $file)) -}}
+        {{- $url := (.fill | resources.Copy (replaceRE `[#?%]` "-" $name)).Permalink -}}
+        {{- $result = dict "url" $url "failed" false -}}
+    {{- end -}}
+    {{- return $result -}}
+{{- end }}
+
+{{ define "_partials/inline/seo/preview-crop.html" -}}
+    {{- $result := dict -}}
     {{- $avif := eq .resource.MediaType.Type "image/avif" -}}
     {{- $image := .resource -}}
     {{- if not $avif -}}
@@ -210,15 +237,12 @@
         {{- else -}}
             {{- $fill = .Fill "1280x640 png" -}}
         {{- end -}}
+        {{/* A failed Fill can leave an empty cached image on some Hugo versions. */}}
         {{- if $fill.Width -}}
-            {{- $path := partial "assets/helpers/image-publication-path.html" (dict "resource" . "baseURL" $.page.Site.BaseURL) -}}
-            {{- $file := path.Base $path -}}
-            {{- if findRE `[#?%]` .Name 1 }}{{ $file = path.Base .Name }}{{ end -}}
-            {{- $name := path.Join (path.Dir $path) (printf "%s-1280x640.png" (strings.TrimSuffix (path.Ext $file) $file)) -}}
-            {{- $url = ($fill | resources.Copy (replaceRE `[#?%]` "-" $name)).Permalink -}}
+            {{- $result = dict "image" $image "fill" $fill -}}
         {{- end -}}
     {{- end -}}
-    {{- return $url -}}
+    {{- return $result -}}
 {{- end }}
 
 {{/* Select an existing site image or an explicitly configured HTTP(S) URL. */}}
