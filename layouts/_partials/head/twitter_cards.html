@@ -4,5 +4,7 @@
 {{ with .Site.Params.twitterCreator }}<meta name="twitter:creator" content="{{ . }}">{{ end }}
 <meta name="twitter:title" content="{{ $.Scratch.Get "title" }}">
 <meta name="twitter:description" content="{{ $.Scratch.Get "description" }}">
+{{ if not ($.Scratch.Get "thumbnail-omitted") -}}
 <meta name="twitter:image" content="{{ $.Scratch.Get "thumbnail" }}">
 <meta name="twitter:image:alt" content="{{ $.Scratch.Get "title" }}">
+{{ end -}}

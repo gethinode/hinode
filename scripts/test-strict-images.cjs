@@ -74,26 +74,11 @@ const questionCase =
   'PASS og image: bundle image named with a question mark is processed with a hyphen in its place';
 const questionMark = process.platform !== 'win32';
 const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-// The warnings of the `image-warnings` build, each the first line of one
-// warning, in the order the build logs them. origin/main logs the first
-// six as well: its head/seo.html hands a front-matter thumbnail that
-// names a page resource to image-dimension.html, which in this site logs
-// that it cannot find the adapter and that the image is missing. This
-// build keeps that path for an AVIF or HEIC resource and for one Hugo
-// cannot decode. origin/main also logs a missing image for four pages
-// whose thumbnail this build processes: thumbnails/raster-bundle,
-// og-image/exif-thumbnail, og-image/space-thumbnail and
-// og-image/hash-asset. The last two warnings are new: Hugo logs one when
-// utilities/GetImage.html reads the metadata of an image, for its EXIF
-// orientation, and cannot decode it. Here the bytes of a .webp file are
-// PNG; a JPEG whose EXIF block Hugo cannot decode, such as one whose
-// Orientation tag has an invalid TIFF type, logs the same warning. For
-// those two pages origin/main logged a missing image for the thumbnail and
-// nothing for the bundle image. normalizeWarning below gives the lines
-// of a Windows build the form of these.
+// These warnings cover the existing damaged-input and metadata cases.
+// The thumbnail-policy suite asserts the separate fallback diagnostics.
 const expectedWarnings = [
   'WARN  Cannot find adapter: /layouts/_partials/assets/adapters/hugo.html',
-  ...['avif', 'heic', 'empty', 'truncated', 'lfs'].map(
+  ...['empty', 'truncated', 'lfs'].map(
     (name) => `WARN  partial [utilities/GetImage.html] - Missing image: og-image/${name}-thumbnail/index.md`
   ),
   'WARN  Unable to decode metadata from image: /og-image/mislabeled-bundle/feature.webp',
@@ -270,7 +255,9 @@ async function main() {
     }
   }
 
-  for (const line of warningLines(result.log)) {
+  const isPolicyWarning = line =>
+    /^WARN +partial \[head\/seo\.html\] - No compatible thumbnail fallback: (thumbnails\/(bundle-only|featured-only)|og-image\/(avif|heic)-(thumbnail|bundle))\/index\.md$/.test(line);
+  for (const line of warningLines(result.log).map(normalizeWarning).filter(line => !isPolicyWarning(line))) {
     failures.push(`warning: ${line}`);
   }
 
@@ -282,11 +269,11 @@ async function main() {
     }
   }
 
-  const got = warningLines(warnings.log).map(normalizeWarning);
+  const got = warningLines(warnings.log).map(normalizeWarning).filter(line => !isPolicyWarning(line));
   // The line a Windows build logs for the first missing image, so that a
   // run on any platform shows that normalizeWarning gives the expected one.
   const windowsLine =
-    'WARN  partial [utilities/GetImage.html] - Missing image: og-image\\avif-thumbnail\\index.md';
+    'WARN  partial [utilities/GetImage.html] - Missing image: og-image\\empty-thumbnail\\index.md';
   if (normalizeWarning(windowsLine) !== expectedWarnings[1]) {
     failures.push(`normalizeWarning gives "${normalizeWarning(windowsLine)}" for "${windowsLine}"`);
   }

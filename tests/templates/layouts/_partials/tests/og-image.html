@@ -12,8 +12,8 @@
     GetImage.html, which rotates an image as its EXIF orientation
     requires. The rotation gives the processed file a hashed name, so the
     two cases with EXIF orientation 6 match the url against a pattern. A
-    bundle image of any other type, such as HEIC, keeps its own file and
-    type.
+    bundle image in an unrelated format retains its existing behavior.
+    The AVIF, HEIC and SVG cases exercise the compatible preview policy.
 
     og:image:width, og:image:height and og:image:type are emitted only when
     known, and each case reads back all four tags from the rendered head.
@@ -73,12 +73,10 @@
     params.tests.questionMark, as content/og-image/_content.gotmpl
     explains.
 
-    The cases that log a warning on purpose run only in the image-warnings
-    build, which sets params.tests.imageWarnings and in which
-    scripts/test-strict-images.cjs compares the warnings with the ones it
-    expects. A front-matter thumbnail that names an AVIF or HEIC page
-    resource, or one Hugo cannot decode, keeps the image-dimension.html
-    path, which in this site resolves no image and logs a missing image.
+    The damaged front-matter fixtures run only in the image-warnings
+    build. They keep the image-dimension.html path, which in this site
+    resolves no image and logs a missing image. The thumbnail-policy
+    suite separately checks the intentional fallback warnings.
     An image whose metadata Hugo cannot decode, here PNG bytes in a .webp
     file, is processed, and Hugo logs that it cannot decode its metadata.
     A JPEG whose EXIF block Hugo cannot decode, such as one whose
@@ -105,6 +103,13 @@
   {{- $plain = dict "case" "opengraph.images is the last fallback, with a type from its extension" "page" "/og-image/plain"
         "url" (printf "%s/img/opengraph.png" $base) "meta" (dict "w" "-" "h" "-" "type" "image/png") -}}
 {{- end -}}
+{{- $omitted := dict "url" "-" "meta" $none -}}
+{{- $avifBundle := $omitted -}}
+{{- $avifThumbnail := $omitted -}}
+{{- if le (hugo.Version.Compare "0.162.0") 0 -}}
+  {{- $avifBundle = dict "url" (printf "%s/og-image/avif-bundle/feature-1280x640.png" $base) "meta" $processed -}}
+  {{- $avifThumbnail = dict "url" (printf "%s/og-image/avif-thumbnail/x-1280x640.png" $base) "meta" $processed -}}
+{{- end -}}
 {{- $cases := slice
   (dict "case" "front-matter thumbnail wins over a bundle feature image" "page" "/og-image/front-matter-wins"
         "url" (printf "%s/img/order.jpg" $base) "meta" $none)
@@ -122,12 +127,10 @@
         "url" (printf "%s/og-image/thumbnail-only/thumbnail-1280x640.png" $base) "meta" $processed)
   (dict "case" "bundle raster sibling of an svg is processed" "page" "/thumbnails/featured"
         "url" (printf "%s/thumbnails/featured/feature-1280x640.png" $base) "meta" $processed)
-  (dict "case" "bundle svg without a sibling keeps its own image and type" "page" "/thumbnails/featured-only"
-        "url" (printf "%s/thumbnails/featured-only/feature.svg" $base)
-        "meta" (dict "w" "-" "h" "-" "type" "image/svg+xml"))
-  (dict "case" "bundle heic image keeps its own image and type" "page" "/og-image/heic-bundle"
-        "url" (printf "%s/og-image/heic-bundle/feature.heic" $base)
-        "meta" (dict "w" "-" "h" "-" "type" "image/heic"))
+  (dict "case" "bundle svg without a compatible fallback is omitted" "page" "/thumbnails/featured-only"
+        "url" $omitted.url "meta" $omitted.meta)
+  (dict "case" "bundle heic without a compatible fallback is omitted" "page" "/og-image/heic-bundle"
+        "url" $omitted.url "meta" $omitted.meta)
   (dict "case" "bundle gif image is processed" "page" "/og-image/gif-bundle"
         "url" (printf "%s/og-image/gif-bundle/feature-1280x640.png" $base) "meta" $processed)
   (dict "case" "bundle tiff image is processed" "page" "/og-image/tiff-bundle"
@@ -149,9 +152,8 @@
   (dict "case" "bundle git lfs pointer keeps its own image and type" "page" "/og-image/lfs-bundle"
         "url" (printf "%s/og-image/lfs-bundle/feature.jpg" $base)
         "meta" (dict "w" "-" "h" "-" "type" "image/jpeg"))
-  (dict "case" "bundle avif image keeps its own image and type" "page" "/og-image/avif-bundle"
-        "url" (printf "%s/og-image/avif-bundle/feature.avif" $base)
-        "meta" (dict "w" "-" "h" "-" "type" "image/avif"))
+  (dict "case" "bundle avif follows native processing support" "page" "/og-image/avif-bundle"
+        "url" $avifBundle.url "meta" $avifBundle.meta)
   (dict "case" "bundle image named with a space and a percent sign yields to the site-wide image" "page" "/og-image/percent-bundle"
         "url" $plain.url "meta" $plain.meta)
   (dict "case" "bundle image named with an invalid percent escape yields to the site-wide image" "page" "/og-image/percent-escape-bundle"
@@ -182,10 +184,10 @@
 {{- if site.Params.tests.imageWarnings -}}
   {{- $root := dict "url" (printf "%s/" $base) "meta" $none -}}
   {{- $cases = $cases | append
-    (dict "case" "front-matter avif page resource keeps the image-dimension.html path" "page" "/og-image/avif-thumbnail"
-          "url" $root.url "meta" $root.meta)
-    (dict "case" "front-matter heic page resource keeps the image-dimension.html path" "page" "/og-image/heic-thumbnail"
-          "url" $root.url "meta" $root.meta)
+    (dict "case" "front-matter avif follows native processing support" "page" "/og-image/avif-thumbnail"
+          "url" $avifThumbnail.url "meta" $avifThumbnail.meta)
+    (dict "case" "front-matter heic without a compatible fallback is omitted" "page" "/og-image/heic-thumbnail"
+          "url" $omitted.url "meta" $omitted.meta)
     (dict "case" "front-matter empty page resource keeps the image-dimension.html path" "page" "/og-image/empty-thumbnail"
           "url" $root.url "meta" $root.meta)
     (dict "case" "front-matter truncated page resource keeps the image-dimension.html path" "page" "/og-image/truncated-thumbnail"
@@ -222,7 +224,7 @@
   {{- with .match -}}
     {{- $url = cond (gt (len (findRE . (index $got 0) 1)) 0) (index $got 0) (printf "(match %s)" .) -}}
   {{- end -}}
-  {{- $want := delimit (slice $url .meta.w .meta.h .meta.type (cond (eq $url "") "null" (printf "%q" $url))) "|" -}}
+  {{- $want := delimit (slice $url .meta.w .meta.h .meta.type (cond (eq $url "-") "-" (cond (eq $url "") "null" (printf "%q" $url)))) "|" -}}
   {{- $gotS := delimit $got "|" -}}
   {{- if eq $gotS $want }}
 PASS og image: {{ .case }}

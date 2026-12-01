@@ -108,14 +108,14 @@ FAIL raster sibling: {{ .case }}
         "want" "https://example.org/img/static-sibling.png")
   (dict "case" "svg without sibling is unchanged" "page" "/thumbnails/none"
         "want" "https://example.org/img/none.svg")
-  (dict "case" "bundle svg without sibling is unchanged" "page" "/thumbnails/bundle-only"
-        "want" "https://example.org/feature.svg")
+  (dict "case" "bundle svg without a compatible fallback is omitted" "page" "/thumbnails/bundle-only"
+        "want" "-")
   (dict "case" "raster thumbnail is unchanged" "page" "/thumbnails/raster"
         "want" "https://example.org/img/order.jpg")
   (dict "case" "featured page resource sibling is processed to 1280x640" "page" "/thumbnails/featured"
         "want" "https://example.org/thumbnails/featured/feature-1280x640.png")
-  (dict "case" "featured page resource without sibling" "page" "/thumbnails/featured-only"
-        "want" "https://example.org/thumbnails/featured-only/feature.svg")
+  (dict "case" "featured svg without a compatible fallback is omitted" "page" "/thumbnails/featured-only"
+        "want" "-")
   (dict "case" "raster featured resource is processed to 1280x640" "page" "/thumbnails/featured-raster"
         "want" "https://example.org/thumbnails/featured-raster/feature-1280x640.png")
   (dict "case" "exif-oriented jpeg asset keeps the GetImage rotation" "page" "/thumbnails/exif-asset"

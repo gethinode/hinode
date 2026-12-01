@@ -1,0 +1,4 @@
+[schema.image]
+  url = 'img/missing.jpg'
+[opengraph]
+  images = ['img/missing.png', 'img/fallback.png']
