@@ -1,3 +1,4 @@
+{{- $omitThumbnail := .Scratch.Get "thumbnail-omitted" -}}
 {{/* Adapted from Doks (https://github.com/h-enk/doks), Copyright (c) 2018-present Gridsome, 2020-present Henk Verlinde, MIT License. See THIRD-PARTY-NOTICES.md. */}}
 {{ $baseURL := "/" | absURL -}}
 
@@ -126,9 +127,11 @@
       "breadcrumb": {
         "@id": {{ print .Permalink "#/schema/breadcrumb/1" }}
       },
+      {{ if not $omitThumbnail -}}
       "primaryImageOfPage": {
         "@id": {{ print .Permalink "#/schema/image/2" }}
       },
+      {{ end -}}
       "inLanguage": "{{ $locale }}",
       "potentialAction": [{
         "@type": "ReadAction", "target": [{{ .Permalink }}]
@@ -148,10 +151,10 @@
           "name": {{ .name }}
         }
         }{{ end }}]
-    },
+    }
 
     {{ if and (eq .Kind "page") (or (eq .Section "blog") (eq .Section "docs") (eq .Section "tutorial") (eq .Section "showcase")) -}}
-    {
+    ,{
       "@context": "https://schema.org",
       "@graph": [
         {
@@ -173,15 +176,17 @@
           {{ if eq .Site.Params.schema.type "Organization" -}}
             "publisher": {
               "@id": {{ print $baseURL "#/schema/organization/1" }}
-            },
+            }
           {{ else -}}
             "publisher": {
               "@id": {{ print $baseURL "#/schema/person/1" }}
-            },
+            }
           {{ end -}}
-          "image": {
+          {{ if not $omitThumbnail -}}
+          ,"image": {
             "@id": {{ print .Permalink "#/schema/image/2" }}
           }
+          {{ end -}}
         }
       ]
     },
@@ -195,9 +200,10 @@
           "sameAs": {{ $authorAlt | uniq }}
         }
       ]
-    },
+    }
     {{ end -}}
-    {
+    {{ if not $omitThumbnail -}}
+    ,{
       "@context": "https://schema.org",
       "@graph": [
         {
@@ -209,6 +215,7 @@
         }
       ]
     }
+    {{ end -}}
 
   ]
 }

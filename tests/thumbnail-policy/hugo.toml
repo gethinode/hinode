@@ -1,0 +1,51 @@
+title = 'Thumbnail policy'
+disableKinds = ['home', 'section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
+
+[params.debugging]
+  failOnMissingImage = true
+
+[[module.mounts]]
+  source = 'layouts'
+  target = 'layouts'
+[[module.mounts]]
+  source = '../../layouts/_partials/head'
+  target = 'layouts/_partials/head'
+[[module.mounts]]
+  source = '../../layouts/_partials/assets'
+  target = 'layouts/_partials/assets'
+[[module.mounts]]
+  source = '../../layouts/_partials/utilities'
+  target = 'layouts/_partials/utilities'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/layouts/_partials/utilities'
+  target = 'layouts/_partials/utilities'
+[[module.mounts]]
+  source = '../../data/structures'
+  target = 'data/structures'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/data/structures'
+  target = 'data/structures'
+[[module.mounts]]
+  source = '../../i18n'
+  target = 'i18n'
+[[module.mounts]]
+  source = '../templates/content/og-image/avif-thumbnail'
+  target = 'content/blog/avif'
+[[module.mounts]]
+  source = '../templates/content/og-image/heic-thumbnail'
+  target = 'content/blog/heic'
+[[module.mounts]]
+  source = '../templates/content/thumbnails/bundle-only'
+  target = 'content/blog/svg'
+[[module.mounts]]
+  source = '../templates/content/thumbnails/bundle'
+  target = 'content/blog/sibling'
+[[module.mounts]]
+  source = '../templates/content/og-image/avif-bundle'
+  target = 'content/blog/implicit-avif'
+[[module.mounts]]
+  source = '../templates/content/og-image/heic-bundle'
+  target = 'content/blog/implicit-heic'
+[[module.mounts]]
+  source = '../templates/assets/img/asset-sibling.png'
+  target = 'assets/img/fallback.png'

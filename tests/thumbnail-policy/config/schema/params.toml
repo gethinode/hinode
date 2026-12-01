@@ -1,0 +1,4 @@
+[schema.image]
+  url = 'img/fallback.png'
+  width = 4
+  height = 2

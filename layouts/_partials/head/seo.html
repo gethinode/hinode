@@ -30,22 +30,11 @@
 {{- $imgHeight := 0 -}}
 {{- $imgType := "" -}}
 
-{{/* The front-matter thumbnail and the bundle image go through the same
-     step when they are a resource, in the page bundle or under assets, of
-     one of the media types that utilities/GetImage.html supports. The
-     step rotates the image as its EXIF orientation requires and fills it
-     to a 1280x640 png, in inline/seo/preview-fill.html at the end of this
-     file. GetImage.html logs a warning for any other type, so a resource
-     of another type, such as AVIF, HEIC or an SVG without a raster
-     sibling, does not reach it.
-
-     The step runs inside try, so that it does not fail the build on an
-     image Hugo cannot decode, such as an empty file or a Git LFS pointer,
-     or on one whose name Hugo cannot turn into a URL, such as
-     "feature 50%.png". Such an image takes the fallback below: a
-     thumbnail the image-dimension.html path, a bundle image its own
-     file. */ -}}
+{{/* Keep the existing image loader for the established formats. AVIF
+     uses Hugo directly when the running version can process it. */}}
 {{- $processable := slice "image/png" "image/jpeg" "image/gif" "image/tiff" "image/bmp" "image/webp" -}}
+{{- $needsRasterFallback := false -}}
+{{- $.Scratch.Set "thumbnail-omitted" false -}}
 {{- $source := "" -}}
 {{- $sourceURL := "" -}}
 {{- $raster := "" -}}
@@ -81,8 +70,11 @@
     {{ end -}}
 {{ end -}}
 {{ with $source -}}
-    {{ if in $processable (string .MediaType) -}}
-        {{ with try (partial "inline/seo/preview-fill.html" (dict "page" $ "url" $sourceURL)) -}}
+    {{ $type := .MediaType.Type -}}
+    {{ $avif := eq $type "image/avif" -}}
+    {{ $needsRasterFallback = or (in (slice "image/heic" "image/heif" "image/svg+xml") $type) (and $avif (not (reflect.IsImageResourceProcessable .))) -}}
+    {{ if or (in $processable $type) (and $avif (not $needsRasterFallback)) -}}
+        {{ with try (partial "inline/seo/preview-fill.html" (dict "page" $ "url" $sourceURL "resource" .)) -}}
             {{ if not .Err }}{{ $imgURL = .Value }}{{ end -}}
         {{ end -}}
     {{ end -}}
@@ -90,6 +82,19 @@
 
 {{ if $imgURL -}}
     {{ $imgWidth = 1280 }}{{ $imgHeight = 640 }}{{ $imgType = "image/png" -}}
+{{ else if $needsRasterFallback -}}
+    {{ with partial "inline/seo/raster-fallback.html" . -}}
+        {{ $imgURL = .url }}{{ $imgType = .type }}{{ $imgWidth = .width }}{{ $imgHeight = .height -}}
+    {{ else -}}
+        {{ $.Scratch.Set "thumbnail-omitted" true -}}
+        {{ partial "utilities/LogWarn.html" (dict
+            "partial" "head/seo.html"
+            "warnid" "warn-no-compatible-thumbnail"
+            "msg" "No compatible thumbnail fallback"
+            "details" (slice (printf "Configure a JPEG, GIF, or PNG preview for %q" $sourceURL))
+            "file" .File
+        ) -}}
+    {{ end -}}
 {{ else if $thumbnail -}}
     {{/* Any other thumbnail keeps the image-dimension.html path: a file
          under static, a remote URL, a resource of another type, and one
@@ -193,8 +198,18 @@
      directory down. */}}
 {{ define "_partials/inline/seo/preview-fill.html" -}}
     {{- $url := "" -}}
-    {{- with (partial "utilities/GetImage.html" (dict "url" .url "page" .page)).resource -}}
-        {{- $fill := .Fill "1280x640 png" -}}
+    {{- $avif := eq .resource.MediaType.Type "image/avif" -}}
+    {{- $image := .resource -}}
+    {{- if not $avif -}}
+        {{- $image = (partial "utilities/GetImage.html" (dict "url" .url "page" .page)).resource -}}
+    {{- end -}}
+    {{- with $image -}}
+        {{- $fill := "" -}}
+        {{- if $avif -}}
+            {{- $fill = .Filter images.AutoOrient (images.Process "fill 1280x640 png") -}}
+        {{- else -}}
+            {{- $fill = .Fill "1280x640 png" -}}
+        {{- end -}}
         {{- if $fill.Width -}}
             {{- $path := partial "assets/helpers/image-publication-path.html" (dict "resource" . "baseURL" $.page.Site.BaseURL) -}}
             {{- $file := path.Base $path -}}
@@ -204,4 +219,47 @@
         {{- end -}}
     {{- end -}}
     {{- return $url -}}
+{{- end }}
+
+{{/* Select an existing site image or an explicitly configured HTTP(S) URL. */}}
+{{ define "_partials/inline/seo/raster-fallback.html" -}}
+    {{- $candidates := slice -}}
+    {{- with .Site.Params.schema.image -}}{{- $candidates = $candidates | append . -}}{{- end -}}
+    {{- range .Site.Params.opengraph.images -}}{{- $candidates = $candidates | append (dict "url" .) -}}{{- end -}}
+    {{- $result := dict -}}
+    {{- range $candidates -}}
+        {{- $candidate := . -}}
+        {{- $src := .url | default "" -}}
+        {{- $type := partial "assets/helpers/image-media-type.html" (dict "src" $src) -}}
+        {{- if in (slice "image/jpeg" "image/gif" "image/png") $type -}}
+            {{- $url := "" -}}
+            {{- with (try (urls.Parse $src)).Value -}}
+                {{- if and .Host (in (slice "http" "https") (lower .Scheme)) -}}
+                    {{- $url = $src -}}
+                {{- else if and (not .Host) (not .Scheme) -}}
+                    {{- $local := strings.TrimPrefix "/" (path.Clean (print "/" .Path)) -}}
+                    {{- if not (hasPrefix $local "static/") -}}
+                        {{- with resources.Get (strings.TrimPrefix "assets/" $local) -}}
+                            {{- $url = (try .Permalink).Value | default "" -}}
+                        {{- end -}}
+                    {{- end -}}
+                    {{- $static := strings.TrimPrefix "static/" $local -}}
+                    {{- if and (not $url) (fileExists (path.Join "/static" $static)) -}}
+                        {{- $url = absURL $static -}}
+                    {{- end -}}
+                    {{- if $url -}}
+                        {{- $url = print $url (replaceRE "^[^?#]*" "" $src) -}}
+                    {{- end -}}
+                {{- end -}}
+            {{- end -}}
+            {{- if $url -}}
+                {{- $width := partial "assets/helpers/positive-integer.html" $candidate.width -}}
+                {{- $height := partial "assets/helpers/positive-integer.html" $candidate.height -}}
+                {{- if not (and $width $height) -}}{{- $width = 0 -}}{{- $height = 0 -}}{{- end -}}
+                {{- $result = dict "url" $url "type" $type "width" $width "height" $height -}}
+                {{- break -}}
+            {{- end -}}
+        {{- end -}}
+    {{- end -}}
+    {{- return $result -}}
 {{- end }}

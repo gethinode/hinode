@@ -1,0 +1,4 @@
+[schema.image]
+  url = 'img/fallback.avif'
+[opengraph]
+  images = ['img/missing.png', 'ftp://example.org/fallback.gif']
