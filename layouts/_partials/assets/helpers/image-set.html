@@ -20,17 +20,22 @@
 {{- $src := $args.src -}}
 {{ $absoluteURL := $args.absoluteUrl }}
 {{ $hook := $args.hook }}
-{{ $host := (urls.Parse $src).Hostname }}
-{{ $dir := (urls.Parse $src).Path }}
-{{ $file := index ((split $dir "/") | collections.Reverse) 0 }}
-{{ $dir = strings.TrimSuffix $file $dir }}
+{{ $url := urls.Parse $src }}
+{{ $host := $url.Hostname }}
 
 {{ $adapter := (printf "assets/adapters/%s.html" $hook) }}
-{{ if not (fileExists (path.Join "/layouts/_partials" $adapter)) }}
+{{ if not (templates.Exists (printf "_partials/%s" $adapter)) }}
     {{ warnf "Cannot find adapter: %s" (path.Join "/layouts/_partials" $adapter) }}
     {{ $hook = "hugo" }}
     {{ $adapter = "assets/adapters/hugo.html" }}
 {{ end }}
+
+{{ $dir := $url.Path }}
+{{ if and $host (ne $hook "hugo") (strings.Contains (index (split $src "?") 0) "%") }}
+    {{ $dir = $url.EscapedPath }}
+{{ end }}
+{{ $file := index ((split $dir "/") | collections.Reverse) 0 }}
+{{ $dir = strings.TrimSuffix $file $dir }}
 
 {{ $imgset := slice }}
 {{ if not $args.err }}

@@ -1,0 +1,37 @@
+{{- /* For a malformed local URL, prefer an exact raw static filename before
+     preserving valid escapes in a normalized URL. Check both against static. */ -}}
+{{- $src := . -}}
+{{- $staticPath := "" -}}
+{{- $staticURL := "" -}}
+{{- $parsed := try (urls.Parse $src) -}}
+{{- $invalid := and $parsed.Err (strings.Contains (string $parsed.Err) "invalid URL escape") -}}
+{{- $checkStatic := not (strings.Contains $src "?") -}}
+{{- $candidates := slice $parsed -}}
+{{- if and $invalid $checkStatic -}}
+    {{- $parts := slice -}}
+    {{- range findRE `%(?:[0-9A-Fa-f]{2})?|[^%]+` $src -}}
+        {{- $parts = $parts | append (cond (eq . "%") "%25" .) -}}
+    {{- end -}}
+    {{- $candidates = slice
+        (try (urls.Parse (replace $src "%" "%25")))
+        (try (urls.Parse (delimit $parts ""))) -}}
+{{- end -}}
+{{- range $candidates -}}
+  {{- with .Value -}}
+    {{- if and (not $staticURL) $checkStatic (not (or .Scheme .Host)) -}}
+        {{- $path := .Path -}}
+        {{- $url := .EscapedPath -}}
+        {{- if hasPrefix $url "/static/" -}}
+            {{- $path = strings.TrimPrefix "/static/" $path -}}
+            {{- $url = strings.TrimPrefix "/static/" $url -}}
+        {{- end -}}
+        {{- $file := path.Join "/static" $path -}}
+        {{- if and (hasPrefix $file "/static/") (fileExists $file) -}}
+            {{- $staticPath = $path -}}
+            {{- $staticURL = strings.TrimPrefix "/" $url -}}
+            {{- $invalid = false -}}
+        {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return (dict "staticPath" $staticPath "staticURL" $staticURL "invalid" $invalid) -}}

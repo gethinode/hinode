@@ -4,12 +4,24 @@ disableKinds = ['home', 'section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robots
 [params.debugging]
   failOnMissingImage = true
 
+[params.images.imgix]
+  host = 'imgix'
+[params.images.cloudinary]
+  host = 'cloudinary'
+[params.images.imagekit]
+  host = 'source-for-imagekit'
+  account = 'demo'
+  rewrite = true
+
 [[module.mounts]]
   source = 'layouts'
   target = 'layouts'
 [[module.mounts]]
   source = '../../layouts/_partials/head'
   target = 'layouts/_partials/head'
+[[module.mounts]]
+  source = '../../layouts/_partials/page/thumbnail.html'
+  target = 'layouts/_partials/page/thumbnail.html'
 [[module.mounts]]
   source = '../../layouts/_partials/assets'
   target = 'layouts/_partials/assets'
@@ -55,6 +67,12 @@ disableKinds = ['home', 'section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robots
     kind = 'page'
   [[segments.policy.excludes]]
     path = '/blog/damaged/**'
+  [[segments.policy.excludes]]
+    path = '/percent/**'
+
+[segments.percent]
+  [[segments.percent.includes]]
+    path = '/percent/**'
 
 [segments.damaged]
   [[segments.damaged.includes]]
@@ -75,3 +93,13 @@ disableKinds = ['home', 'section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robots
 [[module.mounts]]
   source = '../templates/content/og-image/empty-thumbnail/x.png'
   target = 'assets/img/empty.png'
+
+[[module.mounts]]
+  source = '../templates/assets/img/asset-sibling.png'
+  target = 'content/percent/bundle/bundle%-off.png'
+[[module.mounts]]
+  source = 'assets'
+  target = 'assets'
+[[module.mounts]]
+  source = 'static'
+  target = 'static'

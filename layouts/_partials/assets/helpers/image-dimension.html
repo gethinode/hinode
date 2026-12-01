@@ -37,6 +37,7 @@
 {{- $targetURL := "" -}}
 {{- $bundleSrc := "" -}}
 {{- $set := "" -}}
+{{- $data := "" -}}
 
 {{/* Split url into base and anchor when applicable (only relevant for vector images) */}}
 {{- $segments := split $src "#" -}}
@@ -46,13 +47,27 @@
     {{- $src = index $segments 0 -}}
 {{- end -}}
 
+{{- $percent := dict -}}
+{{- if strings.Contains $src "%" -}}
+    {{- $percent = partial "assets/helpers/image-percent-path.html" $src -}}
+{{- end -}}
+{{- if $percent.invalid -}}
+    {{- partial (cond $strict "utilities/LogErr.html" "utilities/LogWarn.html") (dict
+        "partial" "assets/helpers/image-dimension.html"
+        "warnid"  "warn-invalid-image-path"
+        "msg"     "Invalid percent in image path"
+        "details" (slice (printf "src: %q" $src))
+        "file"    $logFile
+    ) -}}
+{{- else -}}
+
 {{/* Identify image provider */}}
 {{ $hook := "" }}
 {{ $account := "" }}
 {{ $container := "" }}
 {{ $rewrite := false }}
 {{ range $provider, $val := site.Params.images }}
-    {{ if not $hook }}    
+    {{ if and (not $hook) (not $percent.staticURL) }}
         {{ with index $val "host" }}
             {{ if (findRE . (urls.Parse $src).Hostname) }}
                 {{ $hook = $provider }}
@@ -71,7 +86,7 @@
 {{ end }}
 
 {{/* Detect static assets — must be computed after any URL rewrite */}}
-{{- $staticPath := strings.TrimPrefix "/static" $src -}}
+{{- $staticPath := or $percent.staticPath (strings.TrimPrefix "/static" $src) -}}
 {{- $isURL := or (hasPrefix (lower $src) "http://") (hasPrefix (lower $src) "https://") -}}
 {{- $isStatic := and (not $isURL) (fileExists (path.Join "/static" $staticPath)) -}}
 
@@ -79,14 +94,13 @@
 {{ $dims := slice }}
 {{- $res := "" -}}
 {{- $img := "" -}}
-{{- $data := "" -}}
 {{ $transform := "" }}
 {{- if hasSuffix $src "svg" -}}
     {{- $res = partial "utilities/GetResource.html" (dict "url" $src "page" $args.page) -}}
     {{ if not $res }}
         {{- $u := urls.Parse site.BaseURL }}
         {{- $targetURL := strings.TrimPrefix $u.Path $src -}}
-        {{- $targetURL = strings.TrimPrefix "/static" $src -}}
+        {{- $targetURL = $staticPath -}}
         {{- if not (fileExists (path.Join "/static" $targetURL)) -}}
             {{ partial (cond $strict "utilities/LogErr.html" "utilities/LogWarn.html") (dict
                 "partial" "assets/helpers/image-dimension.html"
@@ -182,7 +196,11 @@
         {{ end }}
     {{ end }}
     {{ if not $targetURL }}
-        {{- $targetURL = partial "utilities/GetStaticURL" (dict "url" $staticPath) -}}
+        {{- if $percent.staticURL -}}
+            {{- $targetURL = relURL $percent.staticURL -}}
+        {{- else -}}
+            {{- $targetURL = partial "utilities/GetStaticURL" (dict "url" $staticPath) -}}
+        {{- end -}}
     {{ end }}
 {{ else if (gt (len $dims) 0) }}
     {{- $targetArgs := dict
@@ -220,4 +238,5 @@
     {{ end }}
 {{ end }}
 
-{{ return (dict "target" $targetURL "set" $set "height" $height "width" $width "data" $data) }}
+{{- end -}}
+{{ return (dict "target" $targetURL "set" $set "height" $height "width" $width "data" $data "invalidPath" ($percent.invalid | default false)) }}

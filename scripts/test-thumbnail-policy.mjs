@@ -144,4 +144,98 @@ test('strict mode names the damaged page and thumbnail and fails the build', () 
   }
 })
 
+const invalidPaths = [
+  ['bundle', 'bundle%-off.png'], ['asset', 'img/asset%-off.png'], ['dangling', 'img/missing%-off.png'],
+  ['remote', 'https://demo.imgix.net/img/50%-off.png'], ['unmatched', 'https://example.invalid/img/50%-off.png'],
+  ['mixed-dangling', 'img/missing%25%-off.png']
+]
+
+function percentBuild (environment, mount, directory, strict = false) {
+  const output = path.join(directory, 'public')
+  const log = hugo([
+    '--source', 'tests/thumbnail-policy', '--baseURL', origin + mount + '/',
+    '--environment', environment, '--renderSegments', 'percent', '--noBuildLock'
+  ], {
+    ...process.env, HUGO_PUBLISHDIR: output, HUGO_RESOURCEDIR: path.join(directory, 'resources'),
+    HUGO_PARAMS_DEBUGGING_FAILONMISSINGIMAGE: String(strict)
+  }, strict ? 1 : 0)
+  return { log: log.replaceAll('\\', '/'), output }
+}
+
+function thumbnailPage (output, name) {
+  return path.join(output, 'percent', name, 'index.html')
+}
+
+function renderedThumbnail (filename) {
+  function find (node) {
+    return node.tagName === 'img' ? node : (node.childNodes || []).map(find).find(Boolean)
+  }
+  const img = find(parseFragment(readFileSync(filename, 'utf8')))
+  return img && Object.fromEntries(img.attrs.map(({ name, value }) => [name, value]))
+}
+
+function assertThumbnailURL (filename, url) {
+  const { metadata, graph } = parseMetadata(filename)
+  assert.equal(metadata.get('og:image'), url)
+  assert.equal(metadata.get('twitter:image'), url)
+  const image = graph['@graph'].flatMap(node => node['@graph'] || [])
+    .find(node => node['@id']?.endsWith('#/schema/image/2'))
+  assert.equal(image?.url, url)
+  assert.equal(image?.contentUrl, url)
+}
+
+for (const [environment, mount] of [['production', ''], ['schema', '/sub']]) {
+  test(`percent thumbnail paths in ${environment} at ${mount || '/'}`, () => {
+    const directory = mkdtempSync(path.join(scratch, 'percent-'))
+    const { log, output } = percentBuild(environment, mount, directory)
+    const original = readFileSync(path.join(root, 'tests/templates/assets/img/asset-sibling.png'))
+    for (const [name, url] of [
+      ['raw', '50%25-off.png'], ['escaped', '50%25-off.png'], ['repeated', '80%25%25-off.png'],
+      ['mixed-raw', 'one%2525%25-off.png'], ['mixed-static-root', 'one%2525%25-off.png'],
+      ['mixed-escaped', 'one%2525%25-off.png'], ['mixed-normalized', '50%25%25-off.png'],
+      ['valid-escapes', 'one%25%25-off.png']
+    ]) {
+      const filename = thumbnailPage(output, name)
+      const relativeURL = mount + '/img/' + url
+      assertThumbnailURL(filename, origin + relativeURL)
+      assert.equal(renderedThumbnail(filename)?.src, relativeURL)
+      assert.deepEqual(readFileSync(path.join(output, 'img', decodeURIComponent(url))), original)
+    }
+
+    for (const [name, base, query] of [
+      ['imgix', 'https://demo.imgix.net/img/one%2ftwo%20three%25.png', '?fm=png&fit=crop&h=640&w=1280'],
+      ['cloudinary', 'https://res.cloudinary.com/demo/image/upload/', 'c_fill,h_640,w_1280/folder/one%2Ftwo%23three%25.png'],
+      ['imagekit', 'https://ik.imagekit.io/demo/', 'tr:f-png,c-maintain_ratio,h-640,w-1280/album/one%2Ftwo%3Fthree%25.png']
+    ]) {
+      const filename = thumbnailPage(output, name)
+      assertThumbnailURL(filename, base + query)
+      const img = renderedThumbnail(filename)
+      const encodedName = (base + query).match(/one%2f[^?]*/i)[0].split('.png')[0]
+      assert.ok(img?.src.includes(encodedName), img?.src)
+      assert.ok(img?.srcset.includes(encodedName), img?.srcset)
+    }
+    assertPreview(output, mount, 'percent/literal-escape', { filename: 'img/literal-25-off-1280x640.png', size: [1280, 640] })
+
+    for (const [name, source] of invalidPaths) {
+      const page = 'percent/' + name + (name === 'bundle' ? '/index.md' : '.md')
+      assert.ok(log.includes('Invalid percent in image path: ' + page) && log.includes(source), log)
+      const expected = environment === 'schema' ? { filename: 'img/fallback.png', size: [4, 2] } : null
+      assertPreview(output, mount, 'percent/' + name, expected)
+      assert.equal(renderedThumbnail(thumbnailPage(output, name)), undefined)
+    }
+    assert.doesNotMatch(log, /Missing image/)
+  })
+}
+
+test('strict mode diagnoses percent paths and fails the build', () => {
+  const directory = mkdtempSync(path.join(scratch, 'percent-strict-'))
+  const { log } = percentBuild('schema', '', directory, true)
+  for (const [name, source] of invalidPaths) {
+    const page = 'percent/' + name + (name === 'bundle' ? '/index.md' : '.md')
+    assert.ok(log.includes('ERROR partial [assets/helpers/image-dimension.html] - Invalid percent in image path: ' + page), log)
+    assert.ok(log.includes(source), log)
+  }
+  assert.doesNotMatch(log, /error calling Parse/)
+})
+
 after(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
