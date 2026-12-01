@@ -54,7 +54,7 @@
 {{/* Obtain the still variant shown under reduced motion, when the site provides one */}}
 {{- $stillURL := "" -}}
 {{- $stillSet := "" -}}
-{{- if and (not $data) (not $fileAnchor) -}}
+{{- if and (not $target.invalidPath) (not $data) (not $fileAnchor) -}}
     {{- with partial "assets/helpers/still-sibling.html" (dict "src" $src "page" $args.page) -}}
         {{- $still := partial "assets/helpers/image-dimension.html" (dict
             "page"     $args.page
@@ -89,7 +89,7 @@
 {{- end -}}
 
 {{/* Generate image definition */}}
-{{- if not $args.err -}}
+{{- if not (or $args.err $target.invalidPath) -}}
     {{- if $args.caption -}}
         <figure {{ with $wrapper }}class="{{ . }}"{{ end }}>
     {{- else -}}

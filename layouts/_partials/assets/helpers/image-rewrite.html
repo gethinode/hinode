@@ -22,14 +22,18 @@
 {{/* Initialize local arguments */}}
 {{- $src := $args.src -}}
 {{- $container := .container -}}
-{{ $host := (urls.Parse $src).Hostname }}
-{{ $dir := (urls.Parse $src).Path }}
+{{ $url := urls.Parse $src }}
+{{ $host := $url.Hostname }}
+{{ $dir := $url.Path }}
+{{ if and $host (strings.Contains (index (split $src "?") 0) "%") }}
+    {{ $dir = $url.EscapedPath }}
+{{ end }}
 {{ $file := index ((split $dir "/") | collections.Reverse) 0 }}
 {{ $dir = strings.TrimSuffix $file $dir }}
 {{ $error := false }}
 
 {{ $adapter := (printf "assets/adapters/%s-rewrite.html" $args.hook) }}
-{{ if not (fileExists (path.Join "/layouts/_partials" $adapter)) }}
+{{ if not (templates.Exists (printf "_partials/%s" $adapter)) }}
     {{ warnf "Cannot find adapter: %s" (path.Join "/layouts/_partials" $adapter) }}
     {{ $error = true }}
 {{ end }}

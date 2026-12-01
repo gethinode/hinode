@@ -1,5 +1,10 @@
 <!doctype html>
 <html lang="en">
 <head>{{ partial "head/seo.html" . }}</head>
-<body>{{ .Content }}</body>
+<body>
+  {{ if and (eq .Section "percent") (not .Params.metadataOnly) }}
+    {{ partial "page/thumbnail.html" (dict "page" . "ratio" "16x9") }}
+  {{ end }}
+  {{ .Content }}
+</body>
 </html>

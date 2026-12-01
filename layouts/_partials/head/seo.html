@@ -84,9 +84,15 @@
     {{ end -}}
 {{ end -}}
 
-{{- $strictFailure := and $thumbnailFailed (.Site.Params.debugging.failOnMissingImage | default false) -}}
+{{/* Use the legacy image pipeline for explicit thumbnails that are not
+     cropped above, including static files and provider URLs. */}}
+{{- $legacy := dict -}}
+{{- if and $thumbnail (not (or $imgURL $needsRasterFallback $thumbnailFailed)) -}}
+    {{- $legacy = partial "assets/helpers/image-dimension.html" (dict "src" $raster "image-width" 1280 "image-height" 640 "page" .) -}}
+{{- end -}}
+{{- $strict := .Site.Params.debugging.failOnMissingImage | default false -}}
 {{ if $thumbnailFailed -}}
-    {{ partial (cond $strictFailure "utilities/LogErr.html" "utilities/LogWarn.html") (dict
+    {{ partial (cond $strict "utilities/LogErr.html" "utilities/LogWarn.html") (dict
         "partial" "head/seo.html"
         "warnid" "warn-thumbnail-processing"
         "msg" "Cannot process thumbnail"
@@ -96,9 +102,9 @@
 {{ end -}}
 {{ if $imgURL -}}
     {{ $imgWidth = 1280 }}{{ $imgHeight = 640 }}{{ $imgType = "image/png" -}}
-{{ else if $strictFailure -}}
+{{ else if and $strict (or $thumbnailFailed $legacy.invalidPath) -}}
     {{ $.Scratch.Set "thumbnail-omitted" true -}}
-{{ else if or $needsRasterFallback $thumbnailFailed -}}
+{{ else if or $needsRasterFallback $thumbnailFailed $legacy.invalidPath -}}
     {{ with partial "inline/seo/raster-fallback.html" . -}}
         {{ $imgURL = .url }}{{ $imgType = .type }}{{ $imgWidth = .width }}{{ $imgHeight = .height -}}
     {{ else -}}
@@ -114,12 +120,9 @@
         {{ end -}}
     {{ end -}}
 {{ else if $thumbnail -}}
-    {{/* Any other thumbnail keeps the image-dimension.html path: a file
-         under static, a remote URL, a resource of another type, and one
-         the step above could not process. image-dimension.html returns
-         the width and height it was given whether or not it processed
-         the image, so they are not recorded. */ -}}
-    {{ $imgURL = index (partial "assets/helpers/image-dimension.html" (dict "src" $raster "image-width" 1280 "image-height" 640 "page" .)) "target" | absURL -}}
+    {{/* The legacy pipeline returns the given dimensions regardless of
+         whether it processed the image. Keep them out of the metadata. */ -}}
+    {{ $imgURL = $legacy.target | absURL -}}
 {{ else -}}
     {{/* A bundle image the step above did not process keeps its own file
          and media type, without dimensions. Its permalink is read inside
