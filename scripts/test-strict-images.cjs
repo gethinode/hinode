@@ -77,9 +77,8 @@ const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
 // These warnings cover the existing damaged-input and metadata cases.
 // The thumbnail-policy suite asserts the separate fallback diagnostics.
 const expectedWarnings = [
-  'WARN  Cannot find adapter: /layouts/_partials/assets/adapters/hugo.html',
   ...['empty', 'truncated', 'lfs'].map(
-    (name) => `WARN  partial [utilities/GetImage.html] - Missing image: og-image/${name}-thumbnail/index.md`
+    (name) => `WARN  partial [head/seo.html] - Cannot process thumbnail: og-image/${name}-thumbnail/index.md`
   ),
   'WARN  Unable to decode metadata from image: /og-image/mislabeled-bundle/feature.webp',
   'WARN  Unable to decode metadata from image: /og-image/mislabeled-thumbnail/x.webp'
@@ -270,11 +269,11 @@ async function main() {
   }
 
   const got = warningLines(warnings.log).map(normalizeWarning).filter(line => !isPolicyWarning(line));
-  // The line a Windows build logs for the first missing image, so that a
+  // The line a Windows build logs for the first damaged thumbnail, so that a
   // run on any platform shows that normalizeWarning gives the expected one.
   const windowsLine =
-    'WARN  partial [utilities/GetImage.html] - Missing image: og-image\\empty-thumbnail\\index.md';
-  if (normalizeWarning(windowsLine) !== expectedWarnings[1]) {
+    'WARN  partial [head/seo.html] - Cannot process thumbnail: og-image\\empty-thumbnail\\index.md';
+  if (normalizeWarning(windowsLine) !== expectedWarnings[0]) {
     failures.push(`normalizeWarning gives "${normalizeWarning(windowsLine)}" for "${windowsLine}"`);
   }
   if (got.join('\n') !== expectedWarnings.join('\n')) {

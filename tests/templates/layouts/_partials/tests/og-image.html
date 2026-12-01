@@ -74,9 +74,9 @@
     explains.
 
     The damaged front-matter fixtures run only in the image-warnings
-    build. They keep the image-dimension.html path, which in this site
-    resolves no image and logs a missing image. The thumbnail-policy
-    suite separately checks the intentional fallback warnings.
+    build. They produce a page-specific diagnostic and omit the preview
+    because this environment has no configured raster fallback. The policy
+    suite also checks the configured fallback and strict-mode failure.
     An image whose metadata Hugo cannot decode, here PNG bytes in a .webp
     file, is processed, and Hugo logs that it cannot decode its metadata.
     A JPEG whose EXIF block Hugo cannot decode, such as one whose
@@ -182,18 +182,17 @@
   -}}
 {{- end -}}
 {{- if site.Params.tests.imageWarnings -}}
-  {{- $root := dict "url" (printf "%s/" $base) "meta" $none -}}
   {{- $cases = $cases | append
     (dict "case" "front-matter avif follows native processing support" "page" "/og-image/avif-thumbnail"
           "url" $avifThumbnail.url "meta" $avifThumbnail.meta)
     (dict "case" "front-matter heic without a compatible fallback is omitted" "page" "/og-image/heic-thumbnail"
           "url" $omitted.url "meta" $omitted.meta)
-    (dict "case" "front-matter empty page resource keeps the image-dimension.html path" "page" "/og-image/empty-thumbnail"
-          "url" $root.url "meta" $root.meta)
-    (dict "case" "front-matter truncated page resource keeps the image-dimension.html path" "page" "/og-image/truncated-thumbnail"
-          "url" $root.url "meta" $root.meta)
-    (dict "case" "front-matter git lfs pointer keeps the image-dimension.html path" "page" "/og-image/lfs-thumbnail"
-          "url" $root.url "meta" $root.meta)
+    (dict "case" "front-matter empty thumbnail without fallback is omitted" "page" "/og-image/empty-thumbnail"
+          "url" $omitted.url "meta" $omitted.meta)
+    (dict "case" "front-matter truncated thumbnail without fallback is omitted" "page" "/og-image/truncated-thumbnail"
+          "url" $omitted.url "meta" $omitted.meta)
+    (dict "case" "front-matter git lfs pointer without fallback is omitted" "page" "/og-image/lfs-thumbnail"
+          "url" $omitted.url "meta" $omitted.meta)
     (dict "case" "bundle png bytes in a webp file are processed" "page" "/og-image/mislabeled-bundle"
           "url" (printf "%s/og-image/mislabeled-bundle/feature-1280x640.png" $base) "meta" $processed)
     (dict "case" "front-matter png bytes in a webp file are processed" "page" "/og-image/mislabeled-thumbnail"
