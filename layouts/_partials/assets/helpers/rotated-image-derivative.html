@@ -1,0 +1,21 @@
+{{- /*
+    Select the final derivative when GetImage has rotated the source.
+    Reading the rotated source's permalink would publish the intermediate.
+    Hugo reports the original EXIF orientation even on the filtered image.
+*/ -}}
+{{- $orientation := 0 -}}
+{{- if le (hugo.Version.Compare "0.155.3") 0 -}}
+    {{- with .image.Meta }}{{ $orientation = .Orientation }}{{ end -}}
+{{- else -}}
+    {{- with .image.Exif }}{{ $orientation = .Tags.Orientation }}{{ end -}}
+{{- end -}}
+{{- $output := "" -}}
+{{- if in (slice 3 4 5 6 7 8) $orientation -}}
+    {{- $output = .derivative -}}
+    {{- /* Hugo can truncate or misinterpret these characters in a resource URL. */ -}}
+    {{- if findRE `[#?%]` .image.Name 1 -}}
+        {{- $name := printf "img/%s.%s" (crypto.SHA256 .derivative.Content) .format -}}
+        {{- $output = resources.Copy $name .derivative -}}
+    {{- end -}}
+{{- end -}}
+{{- return $output -}}

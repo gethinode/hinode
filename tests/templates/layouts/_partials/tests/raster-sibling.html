@@ -119,7 +119,7 @@ FAIL raster sibling: {{ .case }}
   (dict "case" "raster featured resource is processed to 1280x640" "page" "/thumbnails/featured-raster"
         "want" "https://example.org/thumbnails/featured-raster/feature-1280x640.png")
   (dict "case" "exif-oriented jpeg asset keeps the GetImage rotation" "page" "/thumbnails/exif-asset"
-        "match" `^https://example\.org/img/exif_hu_[0-9a-z]+-1280x640\.png$`)
+        "match" `^https://example\.org/img/exif_hu_[0-9a-z]+\.png$`)
   (dict "case" "raster bundle thumbnail is processed to 1280x640" "page" "/thumbnails/raster-bundle"
         "want" "https://example.org/thumbnails/raster-bundle/feature-1280x640.png")
 -}}
