@@ -12,9 +12,12 @@
     {{- $path := or $url.EscapedPath "/" -}}
     {{- $cleanPrefix := strings.TrimSuffix "/" (path.Clean (or $base.Path "/")) -}}
     {{- $cleanPath := path.Clean (or $url.Path "/") -}}
-    {{- if and (or (eq $path $prefix) (hasPrefix $path (print $prefix "/")))
+    {{- $relative := or (strings.TrimPrefix $prefix $path) "/" -}}
+    {{- /* A relative reference beginning with // would use a different host. */ -}}
+    {{- if and (not (hasPrefix $relative "//"))
+        (or (eq $path $prefix) (hasPrefix $path (print $prefix "/")))
         (or (eq $cleanPath $cleanPrefix) (hasPrefix $cleanPath (print $cleanPrefix "/"))) -}}
-        {{- $result = or (strings.TrimPrefix $prefix $path) "/" -}}
+        {{- $result = $relative -}}
     {{- end -}}
 {{- end -}}
 {{- return $result -}}

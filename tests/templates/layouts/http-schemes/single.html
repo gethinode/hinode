@@ -28,6 +28,7 @@
         <div id="static-space">{{- partial "assets/link.html" (dict "page" . "href" (print site.BaseURL "img/order sample.svg") "text" "Static file with a space") -}}</div>
         <div id="foreign">{{- partial "assets/link.html" (dict "page" . "href" $external "text" "Foreign") -}}</div>
         <div id="port">{{- partial "assets/link.html" (dict "page" . "href" "https://example.org:8443/path" "text" "Port") -}}</div>
+        <div id="double-slash">{{- partial "assets/link.html" (dict "page" . "href" (print site.BaseURL "/other.example/path?q=Case#Fragment") "text" "Double slash") -}}</div>
         {{- if ne (urls.Parse site.BaseURL).Path "/" -}}
             <div id="outside">{{- partial "assets/link.html" (dict "page" . "href" "https://example.org/sub-other/path" "text" "Outside") -}}</div>
         {{- end -}}

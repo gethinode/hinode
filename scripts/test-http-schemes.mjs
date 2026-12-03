@@ -96,6 +96,7 @@ for (const mount of ['', '/sub']) {
     assert.deepEqual(hrefs(document, 'static-space'), [mount + '/img/order%20sample.svg'])
     assert.deepEqual(hrefs(document, 'foreign'), [external])
     assert.deepEqual(hrefs(document, 'port'), ['https://example.org:8443/path'])
+    assert.deepEqual(hrefs(document, 'double-slash'), ['https://example.org' + mount + '//other.example/path?q=Case#Fragment'])
     if (mount) assert.deepEqual(hrefs(document, 'outside'), ['https://example.org/sub-other/path'])
   })
 }
