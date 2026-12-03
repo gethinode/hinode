@@ -40,12 +40,10 @@
 {{- $externalLink := partial "utilities/GetThemeIcon.html" (dict "id" "externalLink" "default" "fas up-right-from-square") -}}
 {{- $dropdownIcon := partial "utilities/GetThemeIcon.html" (dict "id" "navbarDropdown") -}}
 {{- $baseURL := partialCached "utilities/GetBaseURL.html" site | default "/" -}}
-{{- $menuURL := "" -}}
-{{ if or (strings.HasPrefix $entry.PageRef "http") (strings.HasPrefix $entry.URL "http") }}
-    {{ $menuURL = or $entry.PageRef $entry.URL }}
-{{ else if (or $entry.PageRef $entry.URL) }}
-    {{- $menuURL = partial "utilities/URLJoin.html" (dict "base" $baseURL "path" ((or $entry.PageRef $entry.URL) | relLangURL)) -}}
-{{ end }}
+{{- $menuURL := or $entry.PageRef $entry.URL "" -}}
+{{- if and $menuURL (not (partial "assets/helpers/is-http-url.html" $menuURL)) -}}
+    {{- $menuURL = partial "utilities/URLJoin.html" (dict "base" $baseURL "path" ($menuURL | relLangURL)) -}}
+{{- end -}}
 {{- $pageURL := $page.RelPermalink -}}
 {{- $isActive := and (ne $menuURL "") (or (eq $pageURL $menuURL) (and (ne $menuURL ("/" | relLangURL)) (strings.HasPrefix $pageURL $menuURL))) -}}
 {{ if not $entry.PageRef }}{{ $isActive = false }}{{ end }}

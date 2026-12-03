@@ -394,3 +394,20 @@ disableKinds = ['taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
 [[module.mounts]]
   source = '../../_vendor/github.com/gethinode/mod-fontawesome/v6/layouts/_shortcodes/icon.html'
   target = 'layouts/_shortcodes/icon.html'
+
+# Render the real timeline and download partials in the HTTP(S) regression fixtures.
+[[module.mounts]]
+  source = '../../layouts/_partials/assets/timeline.html'
+  target = 'layouts/_partials/assets/timeline.html'
+[[module.mounts]]
+  source = '../../data/structures/timeline.yml'
+  target = 'data/structures/timeline.yml'
+[[module.mounts]]
+  source = '../../layouts/_partials/assets/download.html'
+  target = 'layouts/_partials/assets/download.html'
+[[module.mounts]]
+  source = '../../data/structures/download.yml'
+  target = 'data/structures/download.yml'
+[[module.mounts]]
+  source = 'data'
+  target = 'data'

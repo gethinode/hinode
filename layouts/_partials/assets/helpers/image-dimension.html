@@ -87,7 +87,8 @@
 
 {{/* Detect static assets — must be computed after any URL rewrite */}}
 {{- $staticPath := or $percent.staticPath (strings.TrimPrefix "/static" $src) -}}
-{{- $isURL := or (hasPrefix (lower $src) "http://") (hasPrefix (lower $src) "https://") -}}
+{{- $isURL := partial "assets/helpers/is-http-url.html" $src -}}
+{{- $isVector := or (hasSuffix $src "svg") (and $isURL (hasSuffix (lower (index (split $src "?") 0)) ".svg")) -}}
 {{- $isStatic := and (not $isURL) (fileExists (path.Join "/static" $staticPath)) -}}
 
 {{/* Define image dimensions */}}
@@ -95,13 +96,13 @@
 {{- $res := "" -}}
 {{- $img := "" -}}
 {{ $transform := "" }}
-{{- if hasSuffix $src "svg" -}}
+{{- if $isVector -}}
     {{- $res = partial "utilities/GetResource.html" (dict "url" $src "page" $args.page) -}}
     {{ if not $res }}
         {{- $u := urls.Parse site.BaseURL }}
         {{- $targetURL := strings.TrimPrefix $u.Path $src -}}
         {{- $targetURL = $staticPath -}}
-        {{- if not (fileExists (path.Join "/static" $targetURL)) -}}
+        {{- if or $isURL (not (fileExists (path.Join "/static" $targetURL))) -}}
             {{ partial (cond $strict "utilities/LogErr.html" "utilities/LogWarn.html") (dict
                 "partial" "assets/helpers/image-dimension.html"
                 "warnid"  "warn-missing-image"
@@ -188,7 +189,7 @@
 {{ end }}
 
 {{/* Generate image url */}}
-{{ if or (hasSuffix $src "svg") $isStatic $args.plain }}
+{{ if or $isVector $isStatic $args.plain }}
     {{/* A plain bundle resource still needs Hugo to publish its original file. */}}
     {{ if and $args.plain $args.page (not (or $data $isURL $isStatic (hasPrefix $src "/"))) }}
         {{ with $args.page.Resources.Get $src }}
@@ -198,6 +199,8 @@
     {{ if not $targetURL }}
         {{- if $percent.staticURL -}}
             {{- $targetURL = relURL $percent.staticURL -}}
+        {{- else if and $isVector $isURL -}}
+            {{- $targetURL = $src -}}
         {{- else -}}
             {{- $targetURL = partial "utilities/GetStaticURL" (dict "url" $staticPath) -}}
         {{- end -}}

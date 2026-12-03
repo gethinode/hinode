@@ -1,0 +1,49 @@
+{{- if eq hugo.Environment "http-schemes" -}}
+    {{- $mode := site.Params.tests.httpMode -}}
+    {{- $external := "HTTPS://example.net/Path%20Name?q=Case#Fragment" -}}
+    {{- $local := site.GetPage "/internal-page" -}}
+    {{- if and (eq $mode "navigation") (eq .Path "/http-schemes") -}}
+        <div id="navbar-upper">
+            {{- $entry := dict "Name" "Upper navbar" "URL" $external "PageRef" "" "Pre" "" "Post" "" "Params" dict "HasChildren" false -}}
+            {{- partial "assets/helpers/navbar-item.html" (dict "page" . "menu-entry" $entry) -}}
+        </div>
+        <div id="timeline">
+            {{- partial "assets/timeline.html" (dict "page" . "data" "scheme-timeline") -}}
+        </div>
+        {{- $menu := transform.Unmarshal (jsonify (slice
+            (dict "title" "Upper leaf" "link" $external)
+            (dict "title" "Upper group" "link" $external "pages" (slice (dict "title" "Child" "link" "/internal-page/")))
+            (dict "title" "Upper footer" "link" $external "group" true "always-visible" true)
+            (dict "title" "Lower footer" "link" (replace $external "HTTPS" "https") "group" true "always-visible" true))) -}}
+        <div id="rail">{{- partial "assets/sidebar.html" (dict "page" . "menu" $menu "level-max" 1 "groups" true) -}}</div>
+        <div id="plain-group">{{- partial "assets/sidebar.html" (dict "page" . "menu" $menu "level-max" 1) -}}</div>
+        <div id="static-download">
+            {{- partial "assets/download.html" (dict "page" . "download" "/static/img/order.svg" "title" "Local file") -}}
+        </div>
+    {{- else if and (eq $mode "links") (eq .Path "/http-schemes") -}}
+        {{- $localURL := print (replace $local.Permalink "https://example.org" "HTTPS://EXAMPLE.ORG:443") "?q=Case%2f+Value#Some%20Anchor" -}}
+        <div id="local">{{- partial "assets/link.html" (dict "page" . "href" $localURL "text" "Local" "force" true) -}}</div>
+        <div id="static">{{- partial "assets/link.html" (dict "page" . "href" (print (replace site.BaseURL "https://" "HTTPS://") "img/order.svg") "text" "Static") -}}</div>
+        <div id="static-escaped">{{- partial "assets/link.html" (dict "page" . "href" (print site.BaseURL "img/order%20sample.svg?q=Case%2f+Value#Icon") "text" "Escaped static file") -}}</div>
+        <div id="static-space">{{- partial "assets/link.html" (dict "page" . "href" (print site.BaseURL "img/order sample.svg") "text" "Static file with a space") -}}</div>
+        <div id="foreign">{{- partial "assets/link.html" (dict "page" . "href" $external "text" "Foreign") -}}</div>
+        <div id="port">{{- partial "assets/link.html" (dict "page" . "href" "https://example.org:8443/path" "text" "Port") -}}</div>
+        <div id="double-slash">{{- partial "assets/link.html" (dict "page" . "href" (print site.BaseURL "/other.example/path?q=Case#Fragment") "text" "Double slash") -}}</div>
+        {{- if ne (urls.Parse site.BaseURL).Path "/" -}}
+            <div id="outside">{{- partial "assets/link.html" (dict "page" . "href" "https://example.org/sub-other/path" "text" "Outside") -}}</div>
+        {{- end -}}
+    {{- else if and (eq $mode "images") (eq .Path "/http-schemes") -}}
+        {{- $remote := site.Params.tests.remoteOrigin -}}
+        {{- range slice (print $remote "/missing.svg") (print (replace $remote "http:" "HTTP:") "/missing.svg?size=Case%2fValue") "img/order.svg" "bundle.svg" -}}
+            {{- $result := partial "assets/helpers/image-dimension.html" (dict "page" $ "src" .) -}}
+            <div class="scheme-image" data-source="{{ . }}" data-target="{{ $result.target }}" data-bundle="{{ not (not $result.data) }}"></div>
+        {{- end -}}
+    {{- else if eq $mode "downloads" -}}
+        {{- if eq .Path "/http-schemes" -}}
+            {{- partial "assets/download.html" (dict "page" . "download" "HTTPS://example.net/file.txt" "title" "Remote file") -}}
+        {{- else -}}
+            {{- .Scratch.Set "sharing" true -}}
+            {{- partial "page/sharing.html" . -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}

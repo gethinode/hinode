@@ -1,0 +1,9 @@
+[segments.http-schemes]
+  [[segments.http-schemes.includes]]
+    path = "/http-schemes*"
+
+[security.http]
+  urls = ['(?i)^http://127\.0\.0\.1:\d+/']
+
+[params.docs]
+  release = 'https://example.net/releases/'

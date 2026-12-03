@@ -220,3 +220,5 @@ run(process.execPath, ['scripts/test-strict-images.cjs'])
 run(process.execPath, ['--test', 'scripts/test-image-publication.mjs'])
 
 run(process.execPath, ['--test', 'scripts/test-thumbnail-policy.mjs'])
+
+run(process.execPath, ['--test', 'scripts/test-http-schemes.mjs'])

@@ -1,0 +1,23 @@
+{{- /*
+    Return the escaped site-relative path of an absolute HTTP(S) URL.
+    Match both a path boundary and the origin, including the effective port.
+*/ -}}
+{{- $result := "" -}}
+{{- $url := .url -}}
+{{- $base := urls.Parse site.BaseURL -}}
+{{- $port := cond (eq $base.Scheme "https") "443" "80" -}}
+{{- if and $url.Host (not $url.User) (eq $url.Scheme $base.Scheme)
+    (eq (lower $url.Hostname) (lower $base.Hostname)) (eq (or $url.Port $port) (or $base.Port $port)) -}}
+    {{- $prefix := strings.TrimSuffix "/" $base.EscapedPath -}}
+    {{- $path := or $url.EscapedPath "/" -}}
+    {{- $cleanPrefix := strings.TrimSuffix "/" (path.Clean (or $base.Path "/")) -}}
+    {{- $cleanPath := path.Clean (or $url.Path "/") -}}
+    {{- $relative := or (strings.TrimPrefix $prefix $path) "/" -}}
+    {{- /* A relative reference beginning with // would use a different host. */ -}}
+    {{- if and (not (hasPrefix $relative "//"))
+        (or (eq $path $prefix) (hasPrefix $path (print $prefix "/")))
+        (or (eq $cleanPath $cleanPrefix) (hasPrefix $cleanPath (print $cleanPrefix "/"))) -}}
+        {{- $result = $relative -}}
+    {{- end -}}
+{{- end -}}
+{{- return $result -}}
