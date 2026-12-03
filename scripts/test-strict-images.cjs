@@ -88,6 +88,7 @@ const processed = [
   path.join('img', 'asset-sibling-1280x640.png'),
   path.join('img', 'jpg-sibling-1280x640.png'),
   path.join('thumbnails', 'bundle', 'feature-1280x640.png'),
+  path.join('thumbnails', 'http-local', 'http-thumbnail-1280x640.png'),
   path.join('thumbnails', 'featured', 'feature-1280x640.png'),
   path.join('thumbnails', 'featured-raster', 'feature-1280x640.png'),
   path.join('thumbnails', 'raster-bundle', 'feature-1280x640.png'),
@@ -347,6 +348,15 @@ async function main() {
     const size = `${header.readUInt32BE(16)}x${header.readUInt32BE(20)}`;
     if (size !== '1280x640') {
       failures.push(`${file} is ${size}, want 1280x640`);
+    }
+  }
+
+  // The reduced-motion picture must publish both original bundle files.
+  for (const name of ['https-motion.png', 'https-motion-static.png']) {
+    const file = path.join('thumbnails', 'http-local', name);
+    if (!fs.existsSync(path.join(destination, file)) ||
+        !fs.readFileSync(path.join(destination, file)).equals(png)) {
+      failures.push(`missing or changed reduced-motion bundle image: ${file}`);
     }
   }
 

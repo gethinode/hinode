@@ -19,6 +19,7 @@
 {{- $ssFail := 0 -}}
 {{- $ssPage := site.GetPage "/thumbnails/none" -}}
 {{- $ssCases := slice
+  (dict "case" "https-prefixed bundle src has a still sibling" "page" "/thumbnails/http-local" "src" "https-motion.png" "want" "https-motion-static.png")
   (dict "case" "static sibling" "src" "/img/motion.svg" "want" "/img/motion-static.svg")
   (dict "case" "light mode sibling" "src" "/img/mode-light.svg" "want" "/img/mode-static-light.svg")
   (dict "case" "dark mode sibling" "src" "/img/mode-dark.svg" "want" "/img/mode-static-dark.svg")
@@ -26,11 +27,14 @@
   (dict "case" "no sibling" "src" "/img/none.svg" "want" "")
   (dict "case" "anchored sprite untouched" "src" "/img/motion.svg#logo" "want" "")
   (dict "case" "protocol-relative url untouched" "src" "//example.org/img/motion.svg" "want" "")
+  (dict "case" "uppercase remote url untouched" "src" "HTTPS://example.org/img/motion.svg" "want" "")
   (dict "case" "remote url untouched" "src" "https://example.org/img/motion.svg" "want" "")
   (dict "case" "empty src" "src" "" "want" "")
 -}}
 {{- range $ssCases -}}
-{{- $got := partial "assets/helpers/still-sibling.html" (dict "src" .src "page" $ssPage) -}}
+{{- $page := $ssPage -}}
+{{- with .page }}{{ $page = site.GetPage . }}{{ end -}}
+{{- $got := partial "assets/helpers/still-sibling.html" (dict "src" .src "page" $page) -}}
 {{- if eq $got .want }}
 PASS still sibling: {{ .case }}
 {{- else }}
@@ -50,6 +54,9 @@ FAIL still sibling: {{ .case }}
 */ -}}
 {{- $picture := `<picture>\s*<source media="\(prefers-reduced-motion: reduce\)"\s*srcset="([^"]+)">\s*<img[^>]*\ssrc="([^"]+)"[^>]*>\s*</picture>` -}}
 {{- $renderCases := slice
+  (dict "case" "https-prefixed bundle image offers its still variant" "src" "https-motion.png"
+        "page" "/thumbnails/http-local" "plain" true
+        "want" (slice "/thumbnails/http-local/https-motion-static.png" "/thumbnails/http-local/https-motion.png"))
   (dict "case" "image with a still variant" "src" "/img/motion.svg"
         "want" (slice "/img/motion-static.svg" "/img/motion.svg"))
   (dict "case" "color-mode image with still variants" "src" "/img/mode.svg" "mode" true
@@ -60,7 +67,9 @@ FAIL still sibling: {{ .case }}
         "want" slice)
 -}}
 {{- range $renderCases -}}
-{{- $html := partial "assets/image.html" (dict "page" $ssPage "src" .src "mode" (.mode | default false)) -}}
+{{- $page := $ssPage -}}
+{{- with .page }}{{ $page = site.GetPage . }}{{ end -}}
+{{- $html := partial "assets/image.html" (dict "page" $page "src" .src "plain" (.plain | default false) "mode" (.mode | default false)) -}}
 {{- $got := slice -}}
 {{- /* The `strict-images` build renders these URLs without the leading slash. */ -}}
 {{- range findRESubmatch $picture $html -}}

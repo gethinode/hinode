@@ -27,7 +27,7 @@
 {{- $modes := site.Params.main.modes | default (slice "light" "dark") -}}
 {{- $result := "" -}}
 
-{{- $remote := or (hasPrefix (lower $src) "http") (hasPrefix $src "//") -}}
+{{- $remote := or (partial "assets/helpers/is-http-url.html" $src) (hasPrefix $src "//") -}}
 {{- if and $src (not $remote) (not (strings.Contains $src "#")) -}}
     {{- $ext := path.Ext $src -}}
     {{- $base := strings.TrimSuffix $ext $src -}}
