@@ -199,7 +199,8 @@
      Keeping the crop in a separate try lets the caller distinguish an
      unreadable thumbnail from a URL Hugo cannot publish.
 
-     The path of the png is the decoded path of the permalink of the image,
+     EXIF-rotated local images publish the final derivative directly.
+     The other crops use the decoded path of the image permalink,
      with "-1280x640.png" in place of the extension, such as
      "feature-1280x640.png" for "feature.png", the name the adapter gives
      it. Decoding undoes the escapes that Hugo puts in a permalink for a
@@ -216,11 +217,18 @@
     {{- $result := dict "url" "" "failed" true -}}
     {{- with (try (partial "inline/seo/preview-crop.html" .)).Value -}}
         {{- $image := .image -}}
-        {{- $path := partial "assets/helpers/image-publication-path.html" (dict "resource" $image "baseURL" $.page.Site.BaseURL) -}}
-        {{- $file := path.Base $path -}}
-        {{- if findRE `[#?%]` $image.Name 1 }}{{ $file = path.Base $image.Name }}{{ end -}}
-        {{- $name := path.Join (path.Dir $path) (printf "%s-1280x640.png" (strings.TrimSuffix (path.Ext $file) $file)) -}}
-        {{- $url := (.fill | resources.Copy (replaceRE `[#?%]` "-" $name)).Permalink -}}
+        {{- $output := "" -}}
+        {{- if ne $image.MediaType.Type "image/avif" -}}
+            {{- $output = partial "assets/helpers/rotated-image-derivative.html" (dict "image" $image "derivative" .fill "format" "png") -}}
+        {{- end -}}
+        {{- if not $output -}}
+            {{- $path := partial "assets/helpers/image-publication-path.html" (dict "resource" $image "baseURL" $.page.Site.BaseURL) -}}
+            {{- $file := path.Base $path -}}
+            {{- if findRE `[#?%]` $image.Name 1 }}{{ $file = path.Base $image.Name }}{{ end -}}
+            {{- $name := path.Join (path.Dir $path) (printf "%s-1280x640.png" (strings.TrimSuffix (path.Ext $file) $file)) -}}
+            {{- $output = .fill | resources.Copy (replaceRE `[#?%]` "-" $name) -}}
+        {{- end -}}
+        {{- $url := $output.Permalink -}}
         {{- $result = dict "url" $url "failed" false -}}
     {{- end -}}
     {{- return $result -}}

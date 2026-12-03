@@ -57,8 +57,8 @@
     also show that the empty file that Fill leaves in the cache for an
     image it cannot decode is not taken for a processed image.
 
-    The path of the processed png is the decoded path of the permalink of
-    the image it is made from, with "-1280x640.png" in place of the
+    Without EXIF rotation, the path of the processed png is the decoded
+    path of the image permalink, with "-1280x640.png" in place of the
     extension. The baseURL of this site has no path, and no fixture name
     has a "%2F", so each png lands next to its image. Hugo escapes a space
     or a non-ASCII letter in the url, so the url of the png made from
@@ -138,9 +138,11 @@
   (dict "case" "bundle bmp image is processed" "page" "/og-image/bmp-bundle"
         "url" (printf "%s/og-image/bmp-bundle/feature-1280x640.png" $base) "meta" $processed)
   (dict "case" "bundle jpeg with exif orientation 6 is turned upright and processed" "page" "/og-image/exif-bundle"
-        "match" `^https://example\.org/og-image/exif-bundle/feature_hu_[0-9a-z]+-1280x640\.png$` "meta" $processed)
+        "match" `^https://example\.org/og-image/exif-bundle/feature_hu_[0-9a-z]+\.png$` "meta" $processed)
   (dict "case" "front-matter jpeg with exif orientation 6 is turned upright and processed" "page" "/og-image/exif-thumbnail"
-        "match" `^https://example\.org/og-image/exif-thumbnail/feature_hu_[0-9a-z]+-1280x640\.png$` "meta" $processed)
+        "match" `^https://example\.org/og-image/exif-thumbnail/feature_hu_[0-9a-z]+\.png$` "meta" $processed)
+  (dict "case" "rotated bundle image with a hash in its name has a servable preview" "page" "/og-image/exif-hash-bundle"
+        "match" `^https://example\.org/img/[0-9a-f]{64}\.png$` "meta" $processed)
   (dict "case" "front-matter thumbnail with a percent sign in its fragment does not fail the build" "page" "/og-image/percent-fragment"
         "url" (printf "%s/img/order.jpg" $base) "meta" $none)
   (dict "case" "empty bundle image keeps its own image and type" "page" "/og-image/empty-bundle"
@@ -320,3 +322,13 @@ FAIL positive integer: {{ $label }}
 {{- end }}
 
 POSITIVE INTEGER FAILURES: {{ $piFail }}
+
+{{- range slice
+  (dict "page" "/og-image/exif-thumbnail" "src" "feature.jpg" "ratio" "21x9")
+  (dict "page" "/thumbnails/exif-asset" "src" "img/exif.jpg" "ratio" "auto")
+-}}
+  {{- $image := partial "assets/helpers/image-dimension.html" (dict
+        "page" (site.GetPage .page) "src" .src "ratio" .ratio "imageset" true) }}
+EXIF image target: {{ $image.target }}
+EXIF image set: {{ $image.set }}
+{{- end }}

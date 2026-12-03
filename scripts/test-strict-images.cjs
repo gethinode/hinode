@@ -350,18 +350,51 @@ async function main() {
     }
   }
 
-  // GetImage.html turns the image upright with a filter, which gives
-  // the processed file a hashed name.
-  for (const dir of upright) {
+  // Check that every responsive derivative URL names its published file.
+  const responsiveTargets = [...ogRendered.matchAll(/^EXIF image target: (\S+)$/gm)];
+  const responsiveSets = [...ogRendered.matchAll(/^EXIF image set: (.+)$/gm)];
+  if (responsiveTargets.length !== 2 || responsiveSets.length !== 2) {
+    failures.push('expected two rotated image targets and responsive sets');
+  }
+  for (const [, target] of responsiveTargets) {
+    const file = path.join(destination, decodeURIComponent(new URL(target, host).pathname));
+    if (!fs.existsSync(file)) failures.push(`missing rotated image target: ${target}`);
+  }
+  for (const [, srcset] of responsiveSets) {
+    for (const item of srcset.split(', ')) {
+      const match = /^(\S+) \d+w$/.exec(item);
+      if (!match) {
+        failures.push(`malformed rotated image source: ${item}`);
+        continue;
+      }
+      const file = path.join(destination, decodeURIComponent(new URL(match[1], host).pathname));
+      if (!fs.existsSync(file)) failures.push(`missing rotated image source: ${item}`);
+    }
+  }
+
+  for (const [dir, stem] of [
+    ...upright.map((dir) => [dir, 'feature']),
+    [path.join('og-image', 'exif-hash-bundle'), 'feature'],
+    ['img', 'exif']
+  ]) {
     const full = path.join(destination, dir);
-    const names = fs.existsSync(full)
-      ? fs.readdirSync(full).filter((name) => /^feature_hu_[0-9a-z]+-1280x640\.png$/.test(name))
+    const intermediate = fs.existsSync(full)
+      ? fs.readdirSync(full).filter((name) => name.startsWith(stem) && /_hu_[0-9a-z]+\.jpg$/.test(name))
       : [];
-    if (names.length !== 1) {
-      failures.push(`want one feature_hu_*-1280x640.png in ${dir}, found ${names.length}`);
+    for (const name of intermediate) {
+      failures.push(`unexpected rotated JPEG published: ${path.join(dir, name)}`);
+    }
+  }
+
+  // The responsive image and SEO crop may both produce PNGs. Read the
+  // selected preview from Open Graph to sample the 1280x640 crop.
+  for (const dir of upright) {
+    const preview = previews.find(([, url]) => url.startsWith(`${host}${dir.split(path.sep).join('/')}/`));
+    if (!preview) {
+      failures.push(`missing rotated preview: ${dir}`);
       continue;
     }
-    const file = path.join(dir, names[0]);
+    const file = decodeURIComponent(new URL(preview[1]).pathname);
     let image;
     try {
       image = readPNG(path.join(destination, file));
