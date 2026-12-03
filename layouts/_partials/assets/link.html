@@ -51,9 +51,19 @@
             {{- $destination = strings.TrimPrefix $b.Path $destination -}}
             {{- $destination = path.Clean $destination -}}
         {{- end -}}
-    {{- else -}}
-        {{- $destination = (strings.TrimPrefix (strings.TrimSuffix "/" site.BaseURL) $destination) -}}
     {{- end -}}
+
+    {{- $isHTTP := partial "assets/helpers/is-http-url.html" $destination -}}
+    {{- $localHTTPPath := "" -}}
+    {{- $httpSuffix := "" -}}
+    {{- if and $isHTTP (not $args.external) -}}
+        {{- $localHTTPPath = partial "assets/helpers/http-site-path.html" (dict "url" (urls.Parse $destination)) -}}
+        {{- if $localHTTPPath -}}
+            {{- $httpSuffix = replaceRE `^[^?#]*` "" $destination -}}
+            {{- $destination = $localHTTPPath -}}
+        {{- end -}}
+    {{- end -}}
+    {{- $httpAnchor := strings.TrimPrefix "#" (replaceRE `^[^#]*` "" $httpSuffix) -}}
     {{/* A destination that normalizes away is the site root.
 
         Stripping the base URL's path leaves nothing behind for a link to the site's own
@@ -78,7 +88,7 @@
     {{- if ne $args.tab nil }}{{ $tab = $args.tab }}{{ end -}}
     {{- $externalLink := partial "utilities/GetThemeIcon.html" (dict "id" "externalLink" "default" "fas up-right-from-square") -}}
     {{- $pretty := site.Params.main.internalLinks.pretty | default false }}
-    {{- $isExternal := or (ne (urls.Parse (absURL $destination)).Host (urls.Parse site.BaseURL).Host) $args.external -}}
+    {{- $isExternal := or $args.external (and $isHTTP (not $localHTTPPath)) (ne (urls.Parse (absURL $destination)).Host (urls.Parse site.BaseURL).Host) -}}
     {{- $isSpecial := and $u.Scheme (not (in (slice "http" "https") $u.Scheme)) }}
     {{- $isLocal := hasPrefix $destination "#" -}}
     {{- $anchor := "" -}}
@@ -123,19 +133,29 @@
                         {{- with $args.page.File -}}
                             {{- $pageContext = path.Dir (strings.TrimPrefix hugo.WorkingDir .Filename) -}}
                         {{- end -}}
-                        {{- $isPageRes := fileExists (path.Join $pageContext $destination) -}}
+                        {{- $filePath := $destination -}}
+                        {{- if $localHTTPPath -}}
+                            {{- /* Use the decoded name for lookup and retain the escaped href for output. */ -}}
+                            {{- $filePath = path.Clean (urls.Parse $destination).Path -}}
+                        {{- end -}}
+                        {{- $isPageRes := fileExists (path.Join $pageContext $filePath) -}}
                         {{- $res := "" -}}
                         {{- if $isPageRes -}}
-                            {{- $res = partial "utilities/GetResource.html" (dict "url" $args.destination "page" $args.page) -}}
+                            {{- $resourceURL := cond (ne $localHTTPPath "") $filePath $args.destination -}}
+                            {{- $res = partial "utilities/GetResource.html" (dict "url" $resourceURL "page" $args.page) -}}
                         {{- end -}}
-                        {{- $isStatic := fileExists (path.Join "static" $destination) -}}
+                        {{- $isStatic := fileExists (path.Join "static" $filePath) -}}
                         {{- if and (not $res) (not $isStatic) -}}
                             {{- $errmsg = $errmsg | append (printf "Cannot find page or asset: '%s'" $destination ) -}}
                             {{- $error = true -}}
                         {{- else if $res -}}
                             {{- $destination = $res.RelPermalink -}}
                         {{- else if $isStatic -}}
-                            {{- $destination = partial "utilities/URLJoin.html" (dict "base" "/" "path" $destination) -}}
+                            {{- if $localHTTPPath -}}
+                                {{- $destination = relURL (strings.TrimPrefix "/" $destination) -}}
+                            {{- else -}}
+                                {{- $destination = partial "utilities/URLJoin.html" (dict "base" "/" "path" $destination) -}}
+                            {{- end -}}
                         {{- end -}}
                         {{- with $anchor }}{{ $destination = printf "%s#%s" (strings.TrimSuffix "/" $destination) . -}}{{ end -}}
                     {{- end -}}
@@ -146,13 +166,13 @@
                     {{- end -}}
 
                     {{- if not $text -}}
-                        {{- if $anchor }}{{ $text = $anchor }}{{ else }}{{ $text = $ref.LinkTitle }}{{ end -}}
+                        {{- with (or $anchor $httpAnchor) }}{{ $text = . }}{{ else }}{{ $text = $ref.LinkTitle }}{{ end -}}
                     {{- end -}}
                 {{- else -}}
                     {{/* Skip validation - just use destination as-is and derive text if needed */}}
                     {{- with $anchor }}{{ $destination = printf "%s%s#%s" (strings.TrimSuffix "/" $destination) (cond $pretty "/" "") . -}}{{ end -}}
                     {{- if not $text -}}
-                        {{- if $anchor }}{{ $text = $anchor }}{{ else }}{{ $text = $destination }}{{ end -}}
+                        {{- with (or $anchor $httpAnchor) }}{{ $text = . }}{{ else }}{{ $text = $destination }}{{ end -}}
                     {{- end -}}
                 {{- end -}}
             {{- else -}}
@@ -170,11 +190,20 @@
                 {{- end -}}
             {{- end -}}
 
-            {{- if and $pretty (not (hasSuffix $destination "/" )) (not (strings.Contains $destination "#")) -}}
+            {{- if and $pretty (not (hasSuffix $destination "/" )) (not (strings.Contains $destination "#")) (not (strings.Contains $httpSuffix "#")) -}}
                 {{- $destination = printf "%s/" $destination -}}
             {{- end -}}
 
-            {{- if $args.force -}}
+            {{- if $httpSuffix -}}
+                {{- /* Validate the local path on its own, then restore the original query and fragment. */ -}}
+                {{- $query := index (split $httpSuffix "#") 0 -}}
+                {{- $fragment := strings.TrimPrefix $query $httpSuffix -}}
+                {{- if $args.force -}}
+                    {{- $separator := cond (eq $query "") "?" (cond (eq $query "?") "" "&") -}}
+                    {{- $query = print $query $separator "force=true" -}}
+                {{- end -}}
+                {{- $destination = print $destination $query $fragment -}}
+            {{- else if $args.force -}}
                 {{- if strings.Contains $destination "?" -}}
                     {{- $destination = printf "%s&force=true" $destination -}}
                 {{- else -}}

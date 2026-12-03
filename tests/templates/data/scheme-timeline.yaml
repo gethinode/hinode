@@ -1,0 +1,8 @@
+- title: Upper timeline
+  url: HTTPS://example.net/Path%20Name?q=Case#Fragment
+  color: primary
+  icon: fas star
+- title: Relative timeline
+  url: http-handbook
+  color: primary
+  icon: fas star

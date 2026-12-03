@@ -105,7 +105,7 @@
     {{- $badge := .badge -}}
     {{- $url := .url -}}
     {{- $date := .date -}}
-    {{- if and $url (not (hasPrefix $url "http")) -}}
+    {{- if and $url (not (partial "assets/helpers/is-http-url.html" $url)) -}}
         {{- $url = partial "utilities/URLJoin.html" (dict "base" site.Params.docs.release "path" $url) }}
     {{- end -}}
     {{- $direction := .direction -}}

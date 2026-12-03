@@ -16,7 +16,9 @@
     {{- $list = sort $list $sort $order -}}
 
     {{- $download := partial "utilities/GetTargetPath.html" (dict "path" .Params.download  "page" .) -}}
-    {{- if and $download (not (fileExists (path.Join "static" $download))) -}}
+    {{- if and $download (partial "assets/helpers/is-http-url.html" $download) -}}
+        {{- errorf "Download must reference a local static file for page '%s': %s" .File.Path $download -}}
+    {{- else if and $download (not (fileExists (path.Join "static" $download))) -}}
         {{- errorf "Cannot find download file for page '%s': %s" .File.Path $download -}}
     {{- end -}}
     

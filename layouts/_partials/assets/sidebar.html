@@ -109,10 +109,10 @@
     {{- $iconColumn  := .iconColumn | default false -}}
     {{- $collapsible := .collapsible | default false -}}
     {{- $href        := $group.link | default "" -}}
-    {{- if and $href (not (hasPrefix $href "/")) -}}
+    {{- if and $href (not (hasPrefix $href "/")) (not (partial "assets/helpers/is-http-url.html" $href)) -}}
         {{- $href = partial "utilities/URLJoin.html" (dict "base" $baseURL "path" $href) -}}
     {{- end -}}
-    {{- if and $href (not (hasSuffix $href "/")) -}}{{- $href = printf "%s/" $href -}}{{- end -}}
+    {{- if and $href (not (partial "assets/helpers/is-http-url.html" $href)) (not (hasSuffix $href "/")) -}}{{- $href = printf "%s/" $href -}}{{- end -}}
     {{- $groupTitle := $group.title -}}
     {{- $groupTitle = partial "utilities/TitleCase.html" (dict "page" $page "text" $groupTitle "menu" true) -}}
     {{- $class := "sidebar-item text-decoration-none rounded w-100" -}}
@@ -160,7 +160,7 @@
 {{- define "_partials/inline/sidebar/item-href.html" -}}
     {{- $href := "" -}}
     {{- with .href -}}
-        {{- if or (hasPrefix . "http") (hasPrefix . "/") -}}
+        {{- if or (partial "assets/helpers/is-http-url.html" .) (hasPrefix . "/") -}}
             {{- $href = . -}}
         {{- else -}}
             {{- $href = partial "utilities/URLJoin.html" (dict "base" $.baseURL "path" .) -}}
@@ -198,10 +198,10 @@
     {{- /* Namespaced by the nav, as sidebar-secondary-{id} is, so two rails on one page never cross-toggle */ -}}
     {{- $id          := printf "sidebar-group-%s-%d" .sidebarId .index -}}
     {{- $href        := $group.link | default "" -}}
-    {{- if and $href (not (hasPrefix $href "/")) (not (hasPrefix $href "http")) -}}
+    {{- if and $href (not (hasPrefix $href "/")) (not (partial "assets/helpers/is-http-url.html" $href)) -}}
         {{- $href = partial "utilities/URLJoin.html" (dict "base" $baseURL "path" $href) -}}
     {{- end -}}
-    {{- if and $href (not (hasPrefix $href "http")) (not (hasSuffix $href "/")) -}}{{- $href = printf "%s/" $href -}}{{- end -}}
+    {{- if and $href (not (partial "assets/helpers/is-http-url.html" $href)) (not (hasSuffix $href "/")) -}}{{- $href = printf "%s/" $href -}}{{- end -}}
     {{- $title       := partial "utilities/TitleCase.html" (dict "page" $page "text" $group.title "menu" true) -}}
     {{- $toggleLabel := T "toggleGroup" (dict "Title" $title) | default (printf "Toggle %s" $title) -}}
     {{- $class       := "sidebar-item text-decoration-none rounded w-100" -}}
@@ -615,10 +615,10 @@
                 <ul class="list-unstyled ps-0 mb-0">
                 {{- range $alwaysVisible -}}
                     {{- $avHref := .link | default "" -}}
-                    {{- if and $avHref (not (hasPrefix $avHref "/")) (not (hasPrefix $avHref "http")) -}}
+                    {{- if and $avHref (not (hasPrefix $avHref "/")) (not (partial "assets/helpers/is-http-url.html" $avHref)) -}}
                         {{- $avHref = partial "utilities/URLJoin.html" (dict "base" $baseURL "path" $avHref) -}}
                     {{- end -}}
-                    {{- if and $avHref (not (hasSuffix $avHref "/")) -}}{{- $avHref = printf "%s/" $avHref -}}{{- end -}}
+                    {{- if and $avHref (not (partial "assets/helpers/is-http-url.html" $avHref)) (not (hasSuffix $avHref "/")) -}}{{- $avHref = printf "%s/" $avHref -}}{{- end -}}
                     {{- $avTitle := .title -}}
                     {{- $avTitle = partial "utilities/TitleCase.html" (dict "page" $page "text" $avTitle "menu" true) -}}
                     {{- $avClass := "sidebar-item text-decoration-none rounded flex-grow-1" -}}
