@@ -32,6 +32,7 @@
 {{- $rsFail := 0 -}}
 {{- $rsPage := site.GetPage "/thumbnails/none" -}}
 {{- $rsCases := slice
+  (dict "case" "HTTP-prefixed bundle src has a raster sibling" "page" "/thumbnails/http-local" "src" "HTTP-icon.svg" "want" "HTTP-icon.png")
   (dict "case" "global asset sibling" "src" "img/asset-sibling.svg" "want" "img/asset-sibling.png")
   (dict "case" "static sibling" "src" "/img/static-sibling.svg" "want" "/img/static-sibling.png")
   (dict "case" "static prefix kept" "src" "/static/img/static-sibling.svg" "want" "/static/img/static-sibling.png")
@@ -98,6 +99,8 @@ FAIL raster sibling: {{ .case }}
 {{- end }}
 
 {{- $headCases := slice
+  (dict "case" "http-prefixed explicit bundle thumbnail is processed to 1280x640" "page" "/thumbnails/http-local"
+        "want" "https://example.org/thumbnails/http-local/http-thumbnail-1280x640.png")
   (dict "case" "asset sibling is processed to 1280x640" "page" "/thumbnails/asset-sibling"
         "want" "https://example.org/img/asset-sibling-1280x640.png")
   (dict "case" "bundle sibling is processed to 1280x640" "page" "/thumbnails/bundle"

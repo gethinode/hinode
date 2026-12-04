@@ -43,13 +43,11 @@
 {{ if $thumbnail -}}
     {{/* An SVG thumbnail yields to a raster file with the same base
          name when one exists, so that a link preview gets a raster
-         image. A remote URL is not looked up as a resource, because
-         utilities/GetResource.html fetches a url that starts with
-         "http" in any letter case. The test is on the string rather
-         than on a parsed URL, so that a literal "%", which is no valid
-         URL escape, cannot fail it. */ -}}
+         image. An HTTP(S) URL is not looked up as a resource.
+         The classifier tests the scheme without parsing the URL, so
+         that a literal "%" cannot fail the check. */ -}}
     {{ $raster = partial "assets/helpers/raster-sibling.html" (dict "src" $thumbnail "page" .) -}}
-    {{ if not (hasPrefix (lower $raster) "http") -}}
+    {{ if not (partial "assets/helpers/is-http-url.html" $raster) -}}
         {{ $source = partial "utilities/GetResource.html" (dict "url" $raster "page" .) -}}
         {{ $sourceURL = $raster -}}
     {{ end -}}
@@ -62,11 +60,7 @@
     {{ with $featured -}}
         {{ $featured = partial "assets/helpers/raster-sibling.html" (dict "resource" . "page" $) -}}
         {{ $source = $featured -}}
-        {{/* utilities/GetResource.html takes a url that starts with
-             "http" for a remote one, and so would take a bundle image
-             named "http-feature.png" for one. It hands any other url
-             without a leading slash to Resources.Get, which finds
-             "./http-feature.png" as the resource of that name. */ -}}
+        {{/* Keep the resource name explicitly relative to its page bundle. */ -}}
         {{ $sourceURL = printf "./%s" $featured.Name -}}
     {{ end -}}
 {{ end -}}

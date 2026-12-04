@@ -45,7 +45,7 @@
 {{- else -}}
     {{- $src := .src -}}
     {{- $result = $src -}}
-    {{- $remote := or (hasPrefix (lower $src) "http") (hasPrefix $src "//") -}}
+    {{- $remote := or (partial "assets/helpers/is-http-url.html" $src) (hasPrefix $src "//") -}}
     {{- if and (not $remote) (eq (lower (path.Ext $src)) ".svg") -}}
         {{- $base := strings.TrimSuffix (path.Ext $src) $src -}}
         {{- range $exts -}}
