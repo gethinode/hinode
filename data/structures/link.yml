@@ -7,6 +7,12 @@ arguments:
   href:
     position: 0
     preview: true
+  relref:
+    group: shortcode
+    comment: Page reference to resolve with Hugo. Takes precedence over href.
+  lang:
+    group: shortcode
+    comment: Language of the page identified by relref.
   cue:
   tab:
   nofollow:
@@ -34,6 +40,11 @@ arguments:
     release: v1.0.0
   exact:
     release: v1.20.0
+  resolved-reference:
+    type: bool
+    optional: true
+    group: partial
+    comment: Preserve the destination already resolved by Hugo from a page reference.
   skip-validation:
     type: bool
     optional: true

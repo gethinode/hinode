@@ -1,0 +1,8 @@
+[languages.en]
+  baseURL = 'https://english.example.org/stage/'
+[languages.fr]
+  baseURL = 'https://french.example.org/stage/'
+[languages.de]
+  baseURL = 'https://german.example.org/stage/'
+[languages.nl]
+  baseURL = 'https://dutch.example.org/stage/'

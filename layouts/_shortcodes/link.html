@@ -18,12 +18,12 @@
 {{- end -}}
 
 {{/* Initialize arguments */}}
-{{- $destination := or $args.href $args.name $args.url -}}
 {{- $text := chomp .Inner -}}
 {{- $text = $text | .Page.RenderString | safeHTML -}}
 
 {{/* Main code */}}
 {{- if not $args.err -}}
+    {{- $destination := partial "utilities/GetShortcodeHref.html" (dict "shortcode" . "href" (or $args.href $args.name $args.url) "relref" $args.relref "lang" $args.lang) -}}
     {{ partial "assets/link.html" (dict
         "href"            $destination
         "text"            $text
@@ -39,6 +39,7 @@
         "page"            .Page
         "position"        .Position
         "skip-validation" (index $args "skip-validation")
+        "resolved-reference" (not (not $args.relref))
         "_default"        $args.default
     ) }}
 {{- end -}}

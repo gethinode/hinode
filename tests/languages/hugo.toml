@@ -88,3 +88,24 @@ defaultContentLanguage = 'en'
 [[module.mounts]]
   source = '../../_vendor/github.com/gethinode/mod-utils/v6/data'
   target = 'data'
+
+[segments.link-references]
+  [[segments.link-references.includes]]
+    path = '/link-references/origin'
+  [[segments.link-references.includes]]
+    path = '/link-references/local-fr'
+  [[segments.link-references.includes]]
+    path = '/link-references/only-en'
+  [[segments.link-references.includes]]
+    path = '/link-references/shared'
+  [[segments.link-references.includes]]
+    path = '/link-references/format-only'
+[segments.link-reference-missing]
+  [[segments.link-reference-missing.includes]]
+    path = '/link-references/missing'
+[segments.link-reference-ambiguous]
+  [[segments.link-reference-ambiguous.includes]]
+    path = '/link-references/ambiguous'
+[segments.link-reference-without-ref]
+  [[segments.link-reference-without-ref.includes]]
+    path = '/link-references/without-ref'

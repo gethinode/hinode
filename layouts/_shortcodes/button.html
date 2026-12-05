@@ -27,14 +27,11 @@
     {{ errorf "Missing icon or inner element text: %s" .Position -}}
     {{ $error = true }}
 {{ end -}}
-{{ $href := $args.href -}}
-{{ if $args.relref }}
-    {{ $href = relref . $args.relref }}
-{{ end }}
 {{ $spacing := cond .Parent false $args.spacing }}
 
 {{/* Main code */}}
 {{ if not $error }}
+    {{- $href := partial "utilities/GetShortcodeHref.html" (dict "shortcode" . "href" $args.href "relref" $args.relref "lang" $args.lang) -}}
     {{- $output := partial "assets/button.html" (dict
         "page"      .Page
         "link-type" (or $args.linkType $args.type)
@@ -47,7 +44,7 @@
         "tooltip"      $args.tooltip
         "clipboard"    $args.clipboard
         "collapse-id"  (or $args.collapseId $args.collapse)
-        "href"         $args.href
+        "href"         $href
         "id"           $args.id
         "button-state" (or $args.buttonState $args.state)
         "class"        $args.class

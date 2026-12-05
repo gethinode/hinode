@@ -1,0 +1,14 @@
+{{- $href := .href -}}
+{{- $shortcode := .shortcode -}}
+{{- if .relref -}}
+    {{- if .lang -}}
+        {{- /* An absolute reference retains the destination host on multilingual sites
+             that use separate domains. Hugo selects the target output format. */ -}}
+        {{- $href = $shortcode.Ref (dict "path" .relref "lang" .lang) -}}
+    {{- else -}}
+        {{- $href = $shortcode.RelRef (dict "path" .relref) -}}
+    {{- end -}}
+{{- else if .lang -}}
+    {{- errorf "%s: lang requires relref" $shortcode.Position -}}
+{{- end -}}
+{{- return $href -}}

@@ -41,7 +41,7 @@
 {{- else -}}
     {{/* Initialize arguments */}}
     {{- $u := urls.Parse $destination -}}
-    {{- if not $u.Scheme -}}
+    {{- if and (not $u.Scheme) (not $args.resolvedReference) -}}
         {{- if not (strings.Contains $destination "/") -}}
             {{- with index site.Params.links $destination -}}
                 {{- $destination = . -}}
@@ -126,7 +126,15 @@
             {{- end -}}
 
             {{- if not $isLocal -}}
-                {{- if not (index $args "skip-validation") -}}
+                {{- if $args.resolvedReference -}}
+                    {{- /* Hugo has already selected the target page. A second lookup in the
+                         source language can find a different translation of the same path. */ -}}
+                    {{- $destination = $args.href -}}
+                    {{- if $localHTTPPath -}}
+                        {{- $destination = (urls.Parse $destination).EscapedPath -}}
+                    {{- end -}}
+                    {{- if not $text -}}{{- $text = or $anchor $httpAnchor $destination -}}{{- end -}}
+                {{- else if not (index $args "skip-validation") -}}
                     {{- $ref := partial "utilities/GetPage.html" (dict "url" $destination "page" $args.page) -}}
                     {{- if not $ref -}}
                         {{- $pageContext := "" -}}
@@ -190,7 +198,7 @@
                 {{- end -}}
             {{- end -}}
 
-            {{- if and $pretty (not (hasSuffix $destination "/" )) (not (strings.Contains $destination "#")) (not (strings.Contains $httpSuffix "#")) -}}
+            {{- if and $pretty (not $args.resolvedReference) (not (hasSuffix $destination "/" )) (not (strings.Contains $destination "#")) (not (strings.Contains $httpSuffix "#")) -}}
                 {{- $destination = printf "%s/" $destination -}}
             {{- end -}}
 
