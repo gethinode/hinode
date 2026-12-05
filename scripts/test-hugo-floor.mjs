@@ -14,6 +14,7 @@ const sourceFile = realpathSync(fileURLToPath(import.meta.url))
 const require = createRequire(sourceFile)
 const cliRequire = createRequire(require.resolve('postcss-cli/package.json'))
 const postcss = cliRequire('postcss')
+const stockIcon = 'icons/accordion-button-active-icon.svg'
 
 export function floorAsset (platform = process.platform, arch = process.arch) {
   // Official v0.158.0 release SHA-256 digests; update only with a reviewed floor change.
@@ -50,6 +51,7 @@ export function assertFloorBuild (output, status) {
   const log = stripVTControlCharacters(output)
   assert.ok(/exec:\s+resolve "postcss" using node_modules\/\.bin/.test(log), 'local PostCSS was not executed')
   assert.ok(!log.includes('No files found from the passed PurgeCSS option'), 'PostCSS could not read site stats')
+  assert.doesNotMatch(log, /Duplicate target paths:[^\r\n]*[ \t][\\/]icons[\\/]/, 'duplicate SVG target paths')
 }
 
 export function assertFloorCSS (css, { kept, unused }) {
@@ -116,6 +118,22 @@ export function assertFloorCSS (css, { kept, unused }) {
   }
 }
 
+function assertFloorIcons (css, publicDir, baseURL, nestedIcon) {
+  const urls = new Set()
+  postcss.parse(css).walkDecls(declaration => {
+    for (const match of declaration.value.matchAll(/\burl\((["']?)([^"')]+)\1\)/g)) urls.add(match[2])
+  })
+  const [stockSVG, nestedSVG] = [stockIcon, nestedIcon].map(icon => {
+    const url = new URL(icon, baseURL).pathname
+    assert.ok(urls.has(url), `production CSS icon URL missing: ${url}`)
+    return readFileSync(path.join(publicDir, icon), 'utf8')
+  })
+  assert.equal(nestedSVG, stockSVG, 'nested icon differs from the rendered stock SVG')
+  assert.doesNotMatch(stockSVG, /\{\{/, 'published SVG contains unrendered template markup')
+  assert.match(stockSVG, /<svg\b[^>]*\sfill=["'](?:#[\da-f]{3,8}|rgba?\([^"']+\))["']/i,
+    'published SVG is missing its rendered fill')
+}
+
 function run (command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options })
   if (result.error) throw result.error
@@ -149,13 +167,17 @@ function createCSSProbe (root, scratch, resolved) {
   const assets = path.join(scratch, 'probe-assets')
   const content = path.join(scratch, 'probe-content')
   mkdirSync(path.join(assets, 'scss/theme'), { recursive: true })
+  const nestedIcon = `icons/${markers.kept}/accordion.svg`
+  mkdirSync(path.dirname(path.join(assets, nestedIcon)), { recursive: true })
+  writeFileSync(path.join(assets, nestedIcon), readFileSync(path.join(root, 'assets', stockIcon)))
+  const nestedIconURL = new URL(nestedIcon, resolved.baseurl).pathname
   const pageDir = path.join(content, `floor-postcss-probe-${token}`)
   mkdirSync(pageDir, { recursive: true })
   const localStyle = path.join(root, 'exampleSite/assets/scss/theme/theme.scss')
   const style = readFileSync(existsSync(localStyle) ? localStyle : path.join(root, 'assets/scss/theme/theme.scss'), 'utf8')
   writeFileSync(path.join(assets, 'scss/theme/theme.scss'), [
     style,
-    `.${markers.kept}{color:rgb(1,2,3)}`,
+    `.${markers.kept}{color:rgb(1,2,3);background-image:url("${nestedIconURL}")}`,
     `.${markers.unused}{color:rgb(4,5,6)}`,
     `.${markers.unused}[type=checkbox]{color:rgb(7,8,9)}`,
     ''
@@ -194,7 +216,7 @@ title = "PostCSS floor probe"
   writeFileSync(config, JSON.stringify({ module: { mounts: [
     { source: assets, target: 'assets' }, { ...language, source: content }, ...mounts
   ] } }))
-  return { config, markers }
+  return { config, markers, nestedIcon }
 }
 
 const entryFile = process.argv[1]
@@ -215,9 +237,10 @@ if (runAsMain) {
       '--environment', 'production', '--format', 'json'], { cwd: scratch })
     assert.equal(config.status, 0, `floor config command failed: ${config.stderr}`)
     process.stderr.write(config.stderr)
-    const probe = createCSSProbe(root, scratch, JSON.parse(config.stdout))
+    const resolved = JSON.parse(config.stdout)
+    const probe = createCSSProbe(root, scratch, resolved)
     const publicDir = path.join(scratch, 'public')
-    const build = run(binary, ['--gc', '--minify', '--logLevel', 'info', '--environment', 'production',
+    const build = run(binary, ['--gc', '--minify', '--printPathWarnings', '--logLevel', 'info', '--environment', 'production',
       '--source', site, '--configDir', configDir, '--config', probe.config,
       '--destination', publicDir], {
       // An empty parent cwd prevents root-site stats from masking an incorrect adapter cwd.
@@ -235,7 +258,10 @@ if (runAsMain) {
     const cssDir = path.join(publicDir, 'css')
     const stylesheets = readdirSync(cssDir).filter(name => name.endsWith('.css'))
     assert.ok(stylesheets.length, 'production CSS output missing')
-    assertFloorCSS(stylesheets.map(filename => readFileSync(path.join(cssDir, filename), 'utf8')).join('\n'), probe.markers)
+    const css = stylesheets.map(filename => readFileSync(path.join(cssDir, filename), 'utf8')).join('\n')
+    assertFloorCSS(css, probe.markers)
+    assertFloorIcons(css, publicDir, resolved.baseurl, probe.nestedIcon)
+    console.log('PASS production SVG targets are unique, rendered and linked from CSS')
     console.log('PASS production CSS retains required type and class attribute selectors')
     console.log('PASS production dropdown caret border declarations')
     console.log('PASS production dark subtle link fallback')

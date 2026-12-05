@@ -30,6 +30,9 @@ test('an exit-zero build must actually resolve site-local PostCSS and read its s
   assert.throws(() => assertFloorBuild('Total in 100 ms', 0), /local PostCSS was not executed/)
   assert.throws(() => assertFloorBuild('INFO exec: resolve "postcss" using npx', 0), /local PostCSS was not executed/)
   assert.throws(() => assertFloorBuild(trace + "INFO postcss: No files found from the passed PurgeCSS option 'content'.", 0), /PostCSS could not read site stats/)
+  assert.doesNotThrow(() => assertFloorBuild(trace + '\nWARN Duplicate target paths: /docs/icons/logo.svg (2), /server.toml (3)', 0))
+  assert.throws(() => assertFloorBuild(trace + '\nWARN Duplicate target paths: /server.toml (3), /icons/nested/logo.svg (2)', 0),
+    /duplicate SVG target paths/)
   assert.throws(() => assertFloorBuild(trace, 2), /floor build failed/)
   assert.throws(() => assertFloorBuild(trace, null), /floor build failed/)
 })

@@ -35,9 +35,7 @@
     {{- end }}
 {{- end -}}
 
-{{ $base := partial "utilities/GetStaticURL" (dict "url" "/") }}
 {{- range resources.Match "icons/**.svg" -}}
-    {{- $target := strings.TrimPrefix $base .RelPermalink -}}
-    {{- $icon := . | resources.ExecuteAsTemplate $target $params -}}
+    {{- $icon := . | resources.ExecuteAsTemplate .Name $params -}}
     {{- $icon.Publish -}}
 {{- end -}}
