@@ -1,0 +1,4 @@
+{{ .Content }}
+{{ if .Params.direct }}
+    {{ partial "assets/card.html" (dict "page" . "path" .Path "header-style" "none" "footer-style" "publication") }}
+{{ end }}

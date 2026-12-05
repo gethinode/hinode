@@ -1,0 +1,21 @@
+timeout = '2s'
+
+[languages.en]
+  weight = 1
+[languages.fr]
+  weight = 2
+
+[segments.card-controls]
+  [[segments.card-controls.includes]]
+    path = '/card-recursion/control'
+  [[segments.card-controls.includes]]
+    path = '/card-recursion/foreign'
+[segments.card-description]
+  [[segments.card-description.includes]]
+    path = '/card-recursion/description'
+[segments.card-header]
+  [[segments.card-header.includes]]
+    path = '/card-recursion/header'
+[segments.card-footer]
+  [[segments.card-footer.includes]]
+    path = '/card-recursion/footer'

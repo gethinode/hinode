@@ -146,7 +146,11 @@
                     {{ if ne $keywords "date" }}&nbsp;&bull;&nbsp;{{ end }}
                 {{ end -}}
                 {{ if ne $keywords "date" }}
-                    {{ (math.Max $page.ReadingTime 1) | lang.FormatNumber 0 }} {{ i18n "minutesShort" }} {{ i18n "read" -}}
+                    {{ if .selfTarget }}
+                        {{ errorf "%s: Card target %q is the current page. The %s value %q requires reading time. Choose a caption without reading time." .position .path .field $keywords }}
+                    {{ else }}
+                        {{ (math.Max $page.ReadingTime 1) | lang.FormatNumber 0 }} {{ i18n "minutesShort" }} {{ i18n "read" -}}
+                    {{ end }}
                 {{ end }}
             {{- end -}}
 
@@ -218,10 +222,24 @@
 {{- $icon := $args.icon -}}
 {{- $iconStyle := "" -}}
 
+{{- /* A shortcode is rendering its owner's content. A partial called by a layout can
+     safely read the current page's rendered content, so only a shortcode position
+     enables this guard. Compare resolved pages to include alias and language handling. */ -}}
+{{- $selfTarget := and $args.position $page ($page.Eq $args.page) -}}
+{{- $caption := dict "page" $page "color" $args.color "selfTarget" $selfTarget "position" $args.position "path" $args.path -}}
+{{- $headerCaption := merge $caption (dict "keywords" $args.headerStyle "field" "header-style") -}}
+{{- $footerCaption := merge $caption (dict "keywords" $args.footerStyle "field" "footer-style") -}}
+
 {{- with $page -}}
     {{- if not $args.title }}{{ $title = .Title }}{{ end -}}
     {{- if not $args.href }}{{ $href = .RelPermalink  }}{{ end -}}
-    {{- if not $args.description }}{{ $description = partial "utilities/GetDescription.html" (dict "page" .) }}{{ end -}}
+    {{- if not $args.description -}}
+        {{- if $selfTarget -}}
+            {{- errorf "%s: Card target %q is the current page and cannot inherit description. Supply an explicit card body." $args.position $args.path -}}
+        {{- else -}}
+            {{- $description = partial "utilities/GetDescription.html" (dict "page" .) -}}
+        {{- end -}}
+    {{- end -}}
     {{- if and (not $args.thumbnail) (not $args.icon) }}
         {{ if reflect.IsMap .Params.Thumbnail }}{{ $thumbnail = .Params.Thumbnail.url }}{{ else }}{{ $thumbnail = .Params.Thumbnail }}{{ end }}
     {{ end -}}
@@ -352,11 +370,7 @@
                     {{ end }}
                     <div{{ if $fill }} class="d-flex flex-column align-self-stretch"{{ end }}>
                         {{ if and $page (ne $args.headerStyle "none") }}
-                            <div>{{ partial "inline/card-caption.html" (dict
-                                "page"     $page
-                                "keywords" $args.headerStyle
-                                "color"    $args.color
-                                ) }}
+                            <div>{{ partial "inline/card-caption.html" $headerCaption }}
                             </div>
                         {{ end }}
                         {{- partial "inline/card-body.html" (dict
@@ -373,11 +387,7 @@
                             "linkIcon"    $linkIcon
                         ) -}}
                         {{ if and $page (ne $args.footerStyle "none") }}
-                            <div>{{ partial "inline/card-caption.html" (dict
-                                "page"     $page
-                                "keywords" $args.footerStyle
-                                "color"    $args.color)
-                            }}
+                            <div>{{ partial "inline/card-caption.html" $footerCaption }}
                             </div>
                         {{ end }}
 
@@ -447,7 +457,7 @@
             {{- end -}}
         </div>
         <div class="card-band card-band-title{{ $pad }}{{ $padTitle }}">
-            {{- if $page }}{{ partial "inline/card-caption.html" (dict "page" $page "keywords" $args.headerStyle "color" $args.color) }}{{ end -}}
+            {{- if $page }}{{ partial "inline/card-caption.html" $headerCaption }}{{ end -}}
             {{- if $href -}}
                 <a href="{{ $href }}" class="{{ $linkClass }} stretched-link d-block{{ $titleClass }}{{ if and $thumbnail $imgOnly }} card-image-only-link{{ end }}"
                     {{- if and $ariaLabel (not (or $cardTitle $args.links)) }} aria-label="{{ $ariaLabel }}"{{ end }}>
@@ -474,7 +484,7 @@
         </div>
         <div class="card-band card-band-body{{ $pad }}{{ $padBody }}">
             {{- with $cardText }}<div class="card-text{{ if $href }} {{ $linkClass }}{{ end }}">{{ . | safeHTML }}</div>{{ end -}}
-            {{- if $page }}{{ partial "inline/card-caption.html" (dict "page" $page "keywords" $args.footerStyle "color" $args.color) }}{{ end -}}
+            {{- if $page }}{{ partial "inline/card-caption.html" $footerCaption }}{{ end -}}
         </div>
         <div class="card-band card-band-footer">
             {{- if or $args.buttonLabel $args.button -}}
@@ -524,7 +534,7 @@
         <div class="card-body p-0 d-flex flex-column{{ if $thumbnail }} p-{{ $args.padding }}{{ end }}
             {{- if $imgOnly }} card-img-overlay {{ else if $overlay }} card-img-overlay card-overlay-gradient p-4 {{ end }}"
             {{- if $overlay }}data-bs-theme="dark"{{ end }}>
-            {{ if $page }}{{- partial "inline/card-caption.html" (dict "page" $page "keywords" $args.headerStyle "color" $args.color) -}}{{ end }}
+            {{ if $page }}{{- partial "inline/card-caption.html" $headerCaption -}}{{ end }}
             {{- partial "inline/card-body.html" (dict
                 "page"        $renderPage
                 "owner"       $args.page
@@ -539,7 +549,7 @@
                 "class"       (cond (and $thumbnail (eq $args.headerStyle "none")) "pt-3" "")
                 "linkIcon"    $linkIcon
             ) -}}
-            {{ if $page }}{{- partial "inline/card-caption.html" (dict "page" $page "keywords" $args.footerStyle "color" $args.color) -}}{{ end }}
+            {{ if $page }}{{- partial "inline/card-caption.html" $footerCaption -}}{{ end }}
         </div>
 
         {{ if or $args.buttonLabel $args.button }}

@@ -103,6 +103,7 @@
     {{/* Render card */}}
     {{- $output := partial "assets/card.html" (merge $buttonIcon (dict
         "page"         $page
+        "position"     .Position
         "path"         $path
         "href"         $args.href
         "title"        $title
