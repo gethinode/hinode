@@ -68,7 +68,7 @@
     "test:warnings:unit": "node --test scripts/check-warnings.test.mjs",
     "test:color-mode": "node --test scripts/color-mode-events.test.mjs",
     "pretest:templates": "pnpm mod:vendor",
-    "test:templates": "node scripts/test-templates.mjs",
+    "test:templates": "node scripts/test-templates.mjs && node scripts/test-card-recursion.mjs",
     "pretest:languages": "pnpm mod:vendor",
     "test:languages": "node scripts/test-languages.mjs",
     "pretest:renderer": "pnpm mod:vendor",
