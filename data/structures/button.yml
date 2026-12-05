@@ -12,6 +12,10 @@ arguments:
   href:
   relref:
     group: shortcode
+    comment: Page reference to resolve with Hugo. Takes precedence over href.
+  lang:
+    group: shortcode
+    comment: Language of the page identified by relref.
   id:
   button-state:
     release: v1.0.0
