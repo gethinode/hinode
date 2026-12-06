@@ -1,0 +1,46 @@
+baseURL = 'https://example.org/stage/'
+defaultContentLanguageInSubdir = true
+disableKinds = ['section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
+
+[build]
+  noJSConfigInAssets = true
+
+[languages.en]
+  weight = 1
+  [languages.en.params.main]
+    enableLanguageSelectionStorage = true
+[languages.fr]
+  weight = 2
+  [languages.fr.params.main]
+    enableLanguageSelectionStorage = false
+
+[[module.mounts]]
+  source = 'layouts'
+  target = 'layouts'
+[[module.mounts]]
+  source = 'assets'
+  target = 'assets'
+[[module.mounts]]
+  source = '../../assets/js/critical/languageSelector.js'
+  target = 'assets/js/critical/languageSelector.js'
+[[module.mounts]]
+  source = '../../assets/js/critical/_cookie.js'
+  target = 'assets/js/critical/_cookie.js'
+[[module.mounts]]
+  source = '../../layouts/_partials/footer/scripts.html'
+  target = 'layouts/_partials/footer/scripts.html'
+[[module.mounts]]
+  source = '../../layouts/_partials/templates/script.html'
+  target = 'layouts/_partials/templates/script.html'
+[[module.mounts]]
+  source = '../../layouts/_partials/utilities'
+  target = 'layouts/_partials/utilities'
+[[module.mounts]]
+  source = '../../data/structures'
+  target = 'data/structures'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/layouts'
+  target = 'layouts'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/data'
+  target = 'data'
