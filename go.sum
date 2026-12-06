@@ -118,6 +118,8 @@ github.com/gethinode/mod-simple-datatables/v4 v4.5.0 h1:m1YoURkJ2Qr9teLNXsxjvJXU
 github.com/gethinode/mod-simple-datatables/v4 v4.5.0/go.mod h1:81JsU0Gr7eGrGczZ7dFnnkJG4rLS+JH+v8guUQLHYfM=
 github.com/gethinode/mod-simple-datatables/v4 v4.5.1 h1:0+Op4E4huR1LUO+5HbZWYZ4sT66pVp7elwSO3iC1YCw=
 github.com/gethinode/mod-simple-datatables/v4 v4.5.1/go.mod h1:QqUJHnY43MWGhkPrvxLhLz8bnKOLdAF/D9yQc2jlqm4=
+github.com/gethinode/mod-simple-datatables/v4 v4.6.0 h1:M8rmceGZ6lb4Y0nHb7a7rHKbEGkJB1k+9R9f/a+zWxw=
+github.com/gethinode/mod-simple-datatables/v4 v4.6.0/go.mod h1:ZO3aFC9DJ4YpEJ+403bCRUzCmrPnMOSnOvkqh9WMxI4=
 github.com/gethinode/mod-utils/v6 v6.7.0 h1:DxqKUb13/6ydcntGIrUj1YD892VwarB8zGj+77CeUwM=
 github.com/gethinode/mod-utils/v6 v6.7.0/go.mod h1:E5tO9w3VKaidJpu1nI8zAKmh0bddFHOIIQnudAaXQTs=
 github.com/gethinode/mod-utils/v6 v6.8.0 h1:Rz/6DlPKVW0791jSsobxx4I4pKQ38H4JOEeOV+GeRzU=
