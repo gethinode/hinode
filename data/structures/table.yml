@@ -36,6 +36,7 @@ arguments:
       The headings follow the table's horizontal scrolling and release at its end.
       Defaults to the navbar offset. Set the CSS custom property `--datatable-sticky-offset`
       on an enclosing element to account for additional sticky navigation.
+    release: v3.55.0
   search-label:
     type: string
     optional: true
