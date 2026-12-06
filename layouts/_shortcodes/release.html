@@ -67,7 +67,7 @@
             "icon"        $icon
             "tooltip"     $tooltip
             "order"       "first"
-            "class"       (trim (printf "rounded-2 fw-semibold %s" $args.class) " ")
+            "class"       (trim (printf "rounded-2 fw-semibold %s" ($args.class | default "")) " ")
             "spacing"     $args.inline
         ) -}} 
         {{- if not $args.inline }}</div>{{ end -}}

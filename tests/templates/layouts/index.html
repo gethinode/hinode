@@ -1910,6 +1910,8 @@ BACKGROUND FAILURES: {{ $bgFail }}
     "attributes" (dict "download" `notes &amp; "café" \ draft.txt` "data-empty" "")) }}
 </div>
 
+<div data-release-badges>{{ (site.GetPage "/blog/release-badge").Content }}</div>
+
 {{ partial "tests/link-nofollow.html" . }}
 
 {{ partial "tests/seo.html" . }}

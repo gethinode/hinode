@@ -9,6 +9,8 @@ disableKinds = ['taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
 [markup.goldmark.parser.attribute]
   block = true
 [params]
+  [params.docs]
+    release = 'https://github.com/gethinode/hinode/releases/tag'
   [params.modules.bootstrap]
     integration = 'core'
   [params.modules.simple-datatables]
@@ -139,6 +141,13 @@ disableKinds = ['taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
 [[module.mounts]]
   source = '../../layouts/_partials/utilities/GetShortcodeHref.html'
   target = 'layouts/_partials/utilities/GetShortcodeHref.html'
+
+[[module.mounts]]
+  source = '../../layouts/_shortcodes/release.html'
+  target = 'layouts/_shortcodes/release.html'
+[[module.mounts]]
+  source = '../../data/structures/release.yml'
+  target = 'data/structures/release.yml'
 
 # assets/sidebar.html renders real rows through assets/link.html and real icons through
 # mod-fontawesome, and both are what the assertions read, so neither is stubbed. The icon
