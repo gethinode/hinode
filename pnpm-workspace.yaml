@@ -11,7 +11,8 @@ minimumReleaseAgeExclude:
 # adm-zip: hugo-extended pins ^0.5.17; force >=0.6.1 to cover both the
 #   crafted-ZIP allocation DoS (GHSA-xcpc-8h2w-3j85 / CVE-2026-39244) and
 #   destination-symlink overwrite (GHSA-vwc7-r8mq-g2x9).
-# tar: hugo-extended's tar 7.5.16 carries node-tar DoS advisories; force >=7.5.19.
+# tar: use the patched v8 extractor for hugo-extended. The installer runs on
+#   Node 24, which satisfies tar v8’s Node 22 minimum.
 # svgo: cssnano > postcss-svgo pulls svgo 4.0.1 (removeScripts high advisory);
 #   force the patched >=4.0.2.
 # brace-expansion: reached through several chains (rimraf > glob > minimatch,
@@ -49,6 +50,14 @@ minimumReleaseAgeExclude:
 # resolve all of them, so there is no direct upgrade that clears the audit.
 # Drop each override once the upstream range ships the patched version.
 overrides:
+  "@bookshop/hugo-engine>esbuild": "^0.28.2"
+  cross-spawn@6: "^6.0.8"
+  cross-spawn@7: "^7.1.1"
+  glob@14: "^14.0.6"
+  hugo-extended>tar: "^8.0.2"
+  minimatch@11: "^11.0.10"
+  # The Netlify cache plugin only uses glob.sync, which is still available in v14.
+  netlify-plugin-hugo-cache-resources>glob: "^14.0.6"
   adm-zip: ">=0.6.1"
   brace-expansion: ">=5.0.12"
   fast-uri@3: "^3.1.9"
@@ -60,7 +69,6 @@ overrides:
   shell-quote: ">=1.11.0"
   smol-toml: ">=1.9.0"
   svgo: ">=4.0.2"
-  tar: ">=7.5.19"
   undici@6: "^6.29.1"
   undici@7: "^7.30.1"
 
