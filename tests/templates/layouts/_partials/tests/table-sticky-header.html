@@ -1,0 +1,19 @@
+{{- $page := site.GetPage "/blog/table-sticky-header" -}}
+{{- $content := $page.Content -}}
+{{- $input := "| Type |\n|------|\n| Text |\n" -}}
+{{- range $case := slice
+    (dict "name" "enabled" "args" (dict "sticky-header" true) "expected" true)
+    (dict "name" "disabled" "args" (dict "sticky-header" false) "expected" false)
+    (dict "name" "default" "args" dict "expected" false)
+-}}
+    {{- $shortcode := index (findRE (printf `<table[^>]*probe-%s[^>]*>` $case.name) $content 1) 0 | default "" -}}
+    {{- $partial := partial "assets/table.html" (merge (dict "page" $page "input" $input) $case.args) -}}
+    {{- range $entry, $html := dict "shortcode" $shortcode "partial" $partial -}}
+        {{- $hasFlag := strings.Contains $html `data-table-sticky-header="true"` -}}
+        {{- $isDataTable := gt (len (findRE `<table[^>]*class="(?:[^"]* )?data-table(?: |")` $html 1)) 0 -}}
+        {{- if or (ne $hasFlag $case.expected) (ne $isDataTable $case.expected) -}}
+            {{- errorf "sticky header %s %s expected data-table and sticky flag to be %t, got %s" $entry $case.name $case.expected $html -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+PASS sticky header table shortcode and partial opt-in

@@ -14,7 +14,7 @@ require (
 	github.com/gethinode/mod-leaflet/v3 v3.1.5 // indirect
 	github.com/gethinode/mod-lottie/v3 v3.0.5 // indirect
 	github.com/gethinode/mod-mermaid/v5 v5.1.5 // indirect
-	github.com/gethinode/mod-simple-datatables/v4 v4.5.1 // indirect
+	github.com/gethinode/mod-simple-datatables/v4 v4.6.0 // indirect
 	github.com/gethinode/mod-utils/v6 v6.19.1 // indirect
 	github.com/nextapps-de/flexsearch v0.0.0-20260529083235-f7ed963096a0 // indirect
 	github.com/twbs/bootstrap v5.3.9+incompatible // indirect

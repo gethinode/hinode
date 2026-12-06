@@ -27,6 +27,35 @@ cells and invalid column selectors produce a warning; invalid cells remain
 unchanged. Empty cells stay empty. Use plain ISO text in date columns: links and
 other inline markup are preserved rather than converted.
 
+## Sticky header
+
+Set `sticky-header="true"` to keep the column headings visible while you scroll
+through the table. On a narrow screen, scroll the table sideways to see every column.
+
+{{< table sticky-header="true" sortable="true" class="fixture-sticky-header" >}}
+
+| Data type       | Category    | Example value           | Description                      |
+|-----------------|-------------|-------------------------|----------------------------------|
+| Boolean         | Logical     | `true`                  | A true or false value            |
+| Date            | Temporal    | `2026-01-01`            | A calendar date                  |
+| Decimal         | Numeric     | `49.95`                 | An exact decimal value           |
+| Duration        | Temporal    | `PT30M`                 | An elapsed interval              |
+| Email           | Text        | `reader@example.org`    | An email address                 |
+| Identifier      | Text        | `customer-123`          | A stable record identifier       |
+| Integer         | Numeric     | `42`                    | A whole number                   |
+| Language        | Text        | `en-GB`                 | A language tag                   |
+| Latitude        | Numeric     | `52.37`                 | A latitude in degrees            |
+| Longitude       | Numeric     | `4.89`                  | A longitude in degrees           |
+| Percentage      | Numeric     | `75%`                   | A proportion out of one hundred  |
+| Phone           | Text        | `+1 202 555 0146`       | A telephone number               |
+| Postal code     | Text        | `1012 AB`               | A postal delivery code           |
+| Rating          | Numeric     | `4.5`                   | A score on a specified scale     |
+| Text            | Text        | `Reference`             | A sequence of characters         |
+| Time            | Temporal    | `09:30:00`              | A time of day                    |
+| Timestamp       | Temporal    | `2026-01-01T09:30Z`     | An instant in time               |
+| URL             | Text        | `https://example.org`   | A resource address               |
+{{< /table >}}
+
 ## Plain wrapped table
 
 {{< table wrap="true" class="table-striped fixture-plain" >}}
