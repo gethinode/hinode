@@ -121,6 +121,13 @@ To add mod-blocks to your site:
 
 See the [official documentation][getstarted] on how to configure your site.
 
+### Development critical scripts
+
+Multilingual development builds add the language code to critical script filenames and
+their linked source maps. For example, a French page loads `/js/critical.bundle.fr.js`,
+which links to `critical.bundle.fr.js.map`. Use the language-specific URL if a custom
+development template or tool references a critical script directly.
+
 ### Application version meta tag
 
 Set `[params.application]` to advertise your site's own release version in the document head, alongside the `generator` and `theme` tags:

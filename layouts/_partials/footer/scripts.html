@@ -177,7 +177,8 @@
     {{- $categories = merge $categories (dict $cat (intersect $val $modules)) -}}
 {{- end -}}
 
-{{- $localize := false -}}
+{{/* Give each language its own critical script and linked source map in development. */}}
+{{- $localize := and (eq $args.type "critical") hugo.IsMultilingual (not hugo.IsProduction) -}}
 {{- if gt (intersect (or $config.localize slice) $modules | len) 0 }}{{ $localize = true }}{{ end -}}
 
 {{/* Main code */}}

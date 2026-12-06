@@ -1,0 +1,4 @@
+{{- $core := slice "probe" -}}
+{{- .Scratch.Set "modules" (dict "core" $core "categories" (dict "other" $core)) -}}
+{{- partial "footer/scripts.html" (dict "page" . "type" "critical") -}}
+{{- partial "footer/scripts.html" (dict "page" . "type" "core") -}}

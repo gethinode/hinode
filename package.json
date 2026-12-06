@@ -70,7 +70,7 @@
     "pretest:templates": "pnpm mod:vendor",
     "test:templates": "node scripts/test-templates.mjs && node scripts/test-card-recursion.mjs",
     "pretest:languages": "pnpm mod:vendor",
-    "test:languages": "node scripts/test-languages.mjs && node scripts/test-link-references.mjs",
+    "test:languages": "node scripts/test-languages.mjs && node scripts/test-link-references.mjs && node --test scripts/test-critical-scripts.mjs",
     "pretest:renderer": "pnpm mod:vendor",
     "test:renderer": "node --test tests/renderer/renderer.test.mjs",
     "test:feeds": "node --test scripts/test-feeds.mjs",
