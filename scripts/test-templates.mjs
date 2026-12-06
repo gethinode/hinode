@@ -101,6 +101,30 @@ function checkButtonAttributes (document, environment) {
   console.log(`PASS button attributes DOM: ${environment}`)
 }
 
+function checkReleaseBadges (document) {
+  const fixture = [...descendants(document)].find(node =>
+    element(node, 'div') && Object.hasOwn(attributes(node), 'data-release-badges'))
+  assert.ok(fixture, 'release badges: missing fixture')
+  const anchors = [...descendants(fixture)].filter(node => element(node, 'a')).map(attributes)
+  assert.equal(anchors.length, 4, 'release badges: expected four links')
+
+  for (const [version, color, customClasses] of [
+    ['v1.0.0', 'primary', []],
+    ['v1.0.1', 'primary', []],
+    ['v1.0.2', 'secondary', ['probe-release-class', 'another-probe-class']],
+    ['v1.0.3', null, []]
+  ]) {
+    const anchor = anchors.find(item => item.href === `https://github.com/gethinode/hinode/releases/tag/${version}`)
+    assert.ok(anchor, `release ${version}: missing release link`)
+    const expectedClasses = color
+      ? ['btn', `btn-outline-${color}`, 'position-relative', 'rounded-2', 'fw-semibold', ...customClasses]
+      : []
+    const classNames = (anchor.class ?? '').match(/\S+/g) ?? []
+    assert.deepEqual(classNames.sort(), expectedClasses.sort(), `release ${version}: class tokens`)
+    assert.equal(anchor.role, color ? 'button' : undefined, `release ${version}: link role`)
+  }
+}
+
 function checkInlineCardMarkdown (document) {
   const fixture = [...descendants(document)].find(node =>
     element(node, 'div') && attributes(node)['data-card-markdown'] === 'inline')
@@ -211,6 +235,7 @@ for (const environment of environments) {
     const document = parseFragment(readFileSync(homepage, 'utf8'))
     checkMetadata(document, environment || 'production')
     checkButtonAttributes(document, environment || 'production')
+    checkReleaseBadges(document)
     checkInlineCardMarkdown(document)
   }
 }
