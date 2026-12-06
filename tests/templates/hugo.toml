@@ -9,6 +9,10 @@ disableKinds = ['taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
 [markup.goldmark.parser.attribute]
   block = true
 [params]
+  [params.modules.bootstrap]
+    integration = 'core'
+  [params.modules.simple-datatables]
+    integration = 'optional'
   [params.main]
     titleCase = true
     titleCaseExceptions = ["npm", "pnpm", "AI", "dbt", "iOS"]
@@ -270,6 +274,12 @@ disableKinds = ['taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
 [[module.mounts]]
   source = '../../layouts/_partials/assets/table.html'
   target = 'layouts/_partials/assets/table.html'
+[[module.mounts]]
+  source = '../../layouts/_shortcodes/table.html'
+  target = 'layouts/_shortcodes/table.html'
+[[module.mounts]]
+  source = '../../layouts/_partials/utilities/InitModules.html'
+  target = 'layouts/_partials/utilities/InitModules.html'
 [[module.mounts]]
   source = '../../data/structures/table.yml'
   target = 'data/structures/table.yml'

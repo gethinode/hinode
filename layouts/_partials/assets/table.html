@@ -39,7 +39,7 @@
      off: the library still initializes, and `search()` still filters it - `searchable` gates only
      the search input, not the method. This keeps `filter` self-sufficient, so an author never has
      to switch on sorting they do not want just to get filtering. */}}
-{{ $dataTable := or $args.sortable $args.paginate $args.searchable (gt (len $filter) 0) }}
+{{ $dataTable := or $args.sortable $args.paginate $args.searchable $args.stickyHeader (gt (len $filter) 0) }}
 {{ $wrap := and $args.wrap (ne $breakpoint "xs") }}
 
 {{/* `table-wrap` is an internal marker owned by the templates, not a class a caller may set: it
@@ -73,6 +73,7 @@
     {{ end }}
 {{ end }}
 {{ if $args.searchable }}{{ $attributes = printf "%s data-table-searchable=true" $attributes }}{{ end }}
+{{ if $args.stickyHeader }}{{ $attributes = printf `%s data-table-sticky-header="true"` $attributes }}{{ end }}
 {{ with $args.searchLabel }}
     {{ $attributes = printf `%s data-table-search-label="%s"` $attributes (htmlEscape .) }}
 {{ end }}

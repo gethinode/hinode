@@ -1,6 +1,6 @@
 comment: >-
   Makes a Markdown table responsive with horizontal scrolling on smaller screens.
-  Sorting, paging, searching, and filtering require the simple-datatables module.
+  Sorting, paging, searching, filtering, and sticky headers require the simple-datatables module.
 icon: table_chart
 arguments:
   page:
@@ -27,6 +27,15 @@ arguments:
     release: v1.23.0
   searchable:
     release: v0.24.13
+  sticky-header:
+    type: bool
+    default: false
+    optional: true
+    comment: >-
+      Keeps the column headings visible while scrolling the page through the table.
+      The headings follow the table's horizontal scrolling and release at its end.
+      Defaults to the navbar offset. Set the CSS custom property `--datatable-sticky-offset`
+      on an enclosing element to account for additional sticky navigation.
   search-label:
     type: string
     optional: true

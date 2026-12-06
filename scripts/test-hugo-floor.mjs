@@ -276,6 +276,10 @@ if (runAsMain) {
       const { verifyTableFooter } = await import('./test-table-footer.mjs')
       await verifyTableFooter(publicDir)
     }
+    if (process.argv.includes('--table-sticky-header')) {
+      const { verifyTableStickyHeader } = await import('./test-table-sticky-header.mjs')
+      await verifyTableStickyHeader(publicDir)
+    }
   } catch (error) {
     console.error(`Hugo floor check failed: ${error.message}`)
     process.exitCode = 1

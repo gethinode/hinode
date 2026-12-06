@@ -40,7 +40,7 @@
      offsets), and a position would then turn one table into two distinct warnings. */}}
 {{ $page := .Page }}
 {{ $filtered := gt (len (findRE `[^,\s]` (printf "%v" (or $args.filter "")) 1)) 0 }}
-{{ if or $args.sortable $args.paginate $args.searchable $filtered }}
+{{ if or $args.sortable $args.paginate $args.searchable $args.stickyHeader $filtered }}
     {{- /* Mirror the cache shape of baseof.html: page context, no variant key, so both share a
          single cached entry per language. InitModules needs a page context (it calls .IsPage
          and .Site), which rules out `site` here. */}}
@@ -51,7 +51,7 @@
                 {{ partial "utilities/LogWarn.html" (dict
                     "partial"  "shortcodes/table.html"
                     "warnid"   "warn-missing-module"
-                    "msg"      "A sortable, paginated, searchable or filtered table requires the simple-datatables module"
+                    "msg"      "Sorting, pagination, search, filtering, and sticky headers require the simple-datatables module"
                     "details"  (slice "Add `modules: [\"simple-datatables\"]` to the page frontmatter")
                     "file"     $page.File
                 )}}
@@ -72,6 +72,7 @@
         "pagination"             (or $args.pagination $args.pagingOptionPerPage)
         "pagination-select"      (or $args.paginationSelect $args.pagingOptionPageSelect)
         "searchable"             $args.searchable
+        "sticky-header"          $args.stickyHeader
         "search-label"           $args.searchLabel
         "search-placeholder"     $args.searchPlaceholder
         "controls-layout"        $args.controlsLayout
