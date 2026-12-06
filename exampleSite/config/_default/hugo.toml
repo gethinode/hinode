@@ -55,7 +55,7 @@ defaultContentLanguageInSubdir = true
 delimiter = ""
 
 [outputs]
-home = ["HTML", "RSS", "REDIR", "netlify", "server"]
+home = ["HTML", "RSS", "REDIR"]
 
 [build]
   [build.buildStats]

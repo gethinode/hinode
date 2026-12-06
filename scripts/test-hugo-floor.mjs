@@ -52,6 +52,8 @@ export function assertFloorBuild (output, status) {
   assert.ok(/exec:\s+resolve "postcss" using node_modules\/\.bin/.test(log), 'local PostCSS was not executed')
   assert.ok(!log.includes('No files found from the passed PurgeCSS option'), 'PostCSS could not read site stats')
   assert.doesNotMatch(log, /Duplicate target paths:[^\r\n]*[ \t][\\/]icons[\\/]/, 'duplicate SVG target paths')
+  const duplicateRootHeaders = /Duplicate target paths:[^\r\n]*[ \t][\\/](?:netlify|server)\.toml[ \t]+\(\d+\)/
+  assert.doesNotMatch(log, duplicateRootHeaders, 'duplicate root header target paths')
 }
 
 export function assertFloorCSS (css, { kept, unused }) {
@@ -138,6 +140,16 @@ function run (command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...options })
   if (result.error) throw result.error
   return result
+}
+
+function assertFloorHeaders (binary, publicDir, scratch) {
+  for (const filename of ['netlify.toml', 'server.toml']) {
+    const headerPath = path.join(publicDir, filename)
+    const contents = readFileSync(headerPath, 'utf8')
+    assert.match(contents, /^[ \t]*\[headers\.values\][ \t]*\r?$/m, `${filename}: generated header values missing`)
+    const parsed = run(binary, ['config', '--source', scratch, '--config', headerPath], { cwd: scratch })
+    assert.equal(parsed.status, 0, `${filename}: invalid generated TOML: ${parsed.stderr}`)
+  }
 }
 
 async function downloadFloor (scratch) {
@@ -255,6 +267,8 @@ if (runAsMain) {
     process.stdout.write(build.stdout)
     process.stderr.write(build.stderr)
     assertFloorBuild(`${build.stdout}\n${build.stderr}`, build.status)
+    assertFloorHeaders(binary, publicDir, scratch)
+    console.log('PASS production root header targets are unique and valid TOML')
     const cssDir = path.join(publicDir, 'css')
     const stylesheets = readdirSync(cssDir).filter(name => name.endsWith('.css'))
     assert.ok(stylesheets.length, 'production CSS output missing')

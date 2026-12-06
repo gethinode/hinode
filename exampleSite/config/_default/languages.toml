@@ -13,6 +13,10 @@ caption = "I work on everything coding and tweet developer memes"
 [en.params.footer]
 # toml-docs-end lang-param
 
+# Publish the root header files through one homepage on this shared host.
+[en.outputs]
+home = ["HTML", "RSS", "REDIR", "netlify", "server"]
+
 [fr]
 label = "Français"
 contentDir = "content/fr"
