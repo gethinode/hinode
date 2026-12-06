@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -12,10 +12,10 @@ import { parseFragment } from 'parse5'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const fixture = path.join(root, 'tests', 'critical-scripts')
 
-function build (environment, check) {
+function build (environment, check, config = []) {
   const output = mkdtempSync(path.join(os.tmpdir(), 'hinode-critical-scripts-'))
   try {
-    const result = spawnSync('hugo', ['-e', environment, '--printPathWarnings', '--noBuildLock'], {
+    const result = spawnSync('hugo', ['-e', environment, '--printPathWarnings', '--noBuildLock', ...config], {
       cwd: fixture,
       encoding: 'utf8',
       shell: process.platform === 'win32',
@@ -86,3 +86,61 @@ for (const environment of ['development', 'multihost', 'monolingual', 'productio
     })
   })
 }
+
+test('multihost production publishes one copy of each critical bundle per host', () => {
+  let sharedHostFilename
+  build('production', output => {
+    const script = publishedScripts(output, 'en').find(({ src }) => src.includes('/js/critical.bundle.'))
+    assert.ok(script)
+    sharedHostFilename = path.posix.basename(script.src)
+  })
+
+  build('production', (output, log) => {
+    const expectedFiles = new Set()
+    const defaultBundles = new Map()
+    for (const [language, prefix] of [
+      ['en', 'https://english.example.org/stage'],
+      ['fr', '/francais'],
+      ['nl', 'https://dutch.example.org/stage']
+    ]) {
+      const scripts = publishedScripts(output, language)
+        .filter(({ src }) => src.includes('/js/critical.bundle'))
+      assert.equal(scripts.length, 3, language)
+      for (const [pattern, extension, marker] of [
+        [/\/critical\.bundle\.[a-f0-9]{64}\.js$/, 'js', ''],
+        [/\/critical\.bundle-functional\.[a-f0-9]{64}\.js$/, 'js', 'hinodeFunctionalProbe'],
+        [/\/critical\.bundle-functional\.[a-f0-9]{64}\.mjs$/, 'mjs', 'hinodeFunctionalModuleProbe']
+      ]) {
+        const script = scripts.find(({ src }) => pattern.test(src))
+        assert.ok(script, language + ' ' + pattern)
+        const filename = path.posix.basename(script.src)
+        assert.equal(script.src, prefix + '/js/' + filename)
+        const bytes = readFileSync(path.join(output, language, 'js', filename))
+        const digest = createHash('sha256').update(bytes).digest()
+        assert.equal(script.integrity, 'sha256-' + digest.toString('base64'))
+        assert.ok(filename.endsWith('.' + digest.toString('hex') + '.' + extension), filename)
+        expectedFiles.add(filename)
+
+        if (marker) {
+          assert.ok(bytes.includes(marker), filename)
+          assert.equal(script['data-category'], 'functional')
+          assert.equal(script.type, extension === 'mjs' ? 'module' : undefined)
+        } else {
+          assert.equal(registersLanguageSelector(bytes.toString()), language !== 'fr', language)
+          defaultBundles.set(language, filename)
+        }
+      }
+    }
+
+    assert.equal(defaultBundles.get('en'), sharedHostFilename)
+    assert.equal(defaultBundles.get('en'), defaultBundles.get('nl'))
+    assert.notEqual(defaultBundles.get('en'), defaultBundles.get('fr'))
+    assert.equal(expectedFiles.size, 4)
+    for (const language of defaultBundles.keys()) {
+      const published = readdirSync(path.join(output, language, 'js'))
+        .filter(filename => filename.startsWith('critical.bundle'))
+      assert.deepEqual(published.sort(), [...expectedFiles].sort(), language)
+    }
+    assert.doesNotMatch(log, /Duplicate target paths:[^\n]*[\\/]js[\\/]critical\.bundle/)
+  }, ['--config', 'hugo.toml,multihost-production.toml'])
+})
