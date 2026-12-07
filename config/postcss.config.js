@@ -29,8 +29,8 @@ const purgecss = purgeCSSPlugin({
     // Every entry below is a class PurgeCSS cannot see in hugo_stats.json because it is
     // added by JavaScript at runtime (or by a third-party library). Classes that Hugo DOES
     // emit into the markup — and therefore into hugo_stats.json — are intentionally NOT
-    // listed: purge now always runs against complete, current stats (production
-    // post-process; dev does not purge), so they survive on their own. In particular the
+    // listed: the production stylesheet defers purging until the build stats are
+    // complete, so they survive on their own. In particular the
     // former `/^d-(sm|md|lg|xl|xxl)-table-cell$/` entry is gone — render-table.html emits
     // the configured breakpoint's class into the markup, so it reaches the stats naturally.
     standard: [

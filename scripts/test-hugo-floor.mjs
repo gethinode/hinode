@@ -178,13 +178,38 @@ function createCSSProbe (root, scratch, resolved) {
   const markers = { kept: `hinode-floor-kept-${token}`, unused: `hinode-floor-unused-${token}` }
   const assets = path.join(scratch, 'probe-assets')
   const content = path.join(scratch, 'probe-content')
+  const layouts = path.join(scratch, 'probe-layouts')
   mkdirSync(path.join(assets, 'scss/theme'), { recursive: true })
   const nestedIcon = `icons/${markers.kept}/accordion.svg`
   mkdirSync(path.dirname(path.join(assets, nestedIcon)), { recursive: true })
   writeFileSync(path.join(assets, nestedIcon), readFileSync(path.join(root, 'assets', stockIcon)))
   const nestedIconURL = new URL(nestedIcon, resolved.baseurl).pathname
-  const pageDir = path.join(content, `floor-postcss-probe-${token}`)
+  const slug = `floor-postcss-probe-${token}`
+  const pageDir = path.join(content, slug)
   mkdirSync(pageDir, { recursive: true })
+  const layoutDir = path.join(layouts, 'floor-css-probe')
+  mkdirSync(layoutDir, { recursive: true })
+  // Colons are valid in Unix asset paths. These two source/target pairs must stay distinct.
+  const checkOptionalTargets = process.platform !== 'win32'
+  const optionalStyles = checkOptionalTargets ? `
+{{ partial "head/stylesheet.html" (dict "source" "scss/one.scss" "target" "css/two.scss:css/collision.css" "core" false) }}
+{{ partial "head/stylesheet.html" (dict "source" "scss/one.scss:css/two.scss" "target" "css/collision.css" "core" false) }}
+` : ''
+  if (checkOptionalTargets) {
+    mkdirSync(path.join(assets, 'scss/one.scss:css'), { recursive: true })
+    writeFileSync(path.join(assets, 'scss/one.scss'), 'head link{--hinode-floor-target:first}')
+    writeFileSync(path.join(assets, 'scss/one.scss:css/two.scss'), 'head link{--hinode-floor-target:second}')
+  }
+  writeFileSync(path.join(layoutDir, 'single.html'), `<!doctype html>
+<html><head>
+{{ .Scratch.Set "modules" (partialCached "utilities/InitModules.html" .) }}
+{{ partial "head/stylesheet-core.html" . }}
+${optionalStyles}
+{{ with (templates.Defer (dict "key" "floor-css-probe")) }}
+<meta name="hinode-floor-phase" content="hinode-deferred-probe-ready">
+{{ end }}
+</head><body>{{ .Content }}</body></html>
+`)
   const localStyle = path.join(root, 'exampleSite/assets/scss/theme/theme.scss')
   const style = readFileSync(existsSync(localStyle) ? localStyle : path.join(root, 'assets/scss/theme/theme.scss'), 'utf8')
   writeFileSync(path.join(assets, 'scss/theme/theme.scss'), [
@@ -192,11 +217,13 @@ function createCSSProbe (root, scratch, resolved) {
     `.${markers.kept}{color:rgb(1,2,3);background-image:url("${nestedIconURL}")}`,
     `.${markers.unused}{color:rgb(4,5,6)}`,
     `.${markers.unused}[type=checkbox]{color:rgb(7,8,9)}`,
+    'head link{--hinode-floor-probe-link:kept}',
     ''
   ].join('\n'))
   writeFileSync(path.join(pageDir, 'index.md'),
     `+++
 title = "PostCSS floor probe"
+type = "floor-css-probe"
 +++
 
 ## Retained rule {.${markers.kept}}
@@ -225,10 +252,14 @@ title = "PostCSS floor probe"
   assert.ok(language, 'floor language content mount missing')
   const config = path.join(scratch, 'probe.json')
   // Retain the resolved multilingual/default mounts rather than flattening content languages.
-  writeFileSync(config, JSON.stringify({ module: { mounts: [
-    { source: assets, target: 'assets' }, { ...language, source: content }, ...mounts
-  ] } }))
-  return { config, markers, nestedIcon }
+  writeFileSync(config, JSON.stringify({
+    module: { mounts: [
+      { source: assets, target: 'assets' }, { ...language, source: content },
+      { source: layouts, target: 'layouts' }, ...mounts
+    ] },
+    segments: { 'floor-css-link': { includes: [{ path: `/${slug}`, output: 'html' }] } }
+  }))
+  return { config, markers, nestedIcon, slug, checkOptionalTargets }
 }
 
 const entryFile = process.argv[1]
@@ -252,9 +283,9 @@ if (runAsMain) {
     const resolved = JSON.parse(config.stdout)
     const probe = createCSSProbe(root, scratch, resolved)
     const publicDir = path.join(scratch, 'public')
-    const build = run(binary, ['--gc', '--minify', '--printPathWarnings', '--logLevel', 'info', '--environment', 'production',
-      '--source', site, '--configDir', configDir, '--config', probe.config,
-      '--destination', publicDir], {
+    const args = ['--gc', '--minify', '--printPathWarnings', '--logLevel', 'info', '--environment', 'production',
+      '--source', site, '--configDir', configDir, '--config', probe.config]
+    const options = {
       // An empty parent cwd prevents root-site stats from masking an incorrect adapter cwd.
       cwd: scratch,
       env: {
@@ -263,7 +294,32 @@ if (runAsMain) {
         HUGO_PARAMS_STYLE_PRIMARY: '#15122a',
         HUGO_RESOURCEDIR: path.join(scratch, 'resources')
       }
-    })
+    }
+    // This layout emits no other link tags, so the stylesheet tag must reach Hugo's stats itself.
+    const linkDir = path.join(scratch, 'link-only')
+    const linkBuild = run(binary, [...args, '--renderSegments', 'floor-css-link', '--destination', linkDir], options)
+    assertFloorBuild(`${linkBuild.stdout}\n${linkBuild.stderr}`, linkBuild.status)
+    const linkCSS = path.join(linkDir, 'css')
+    const mainCSS = readdirSync(linkCSS).find(name => /^main\.min\.[0-9a-f]+\.css$/.test(name))
+    assert.ok(mainCSS, 'link-only probe did not publish its main stylesheet')
+    assert.match(readFileSync(path.join(linkCSS, mainCSS), 'utf8'), /--hinode-floor-probe-link:kept/,
+      'purge removed a rule for the only link element in the rendered page')
+    console.log('PASS production CSS retains selectors for the stylesheet link element')
+    if (probe.checkOptionalTargets) {
+      const linkHTML = readFileSync(path.join(linkDir, resolved.defaultcontentlanguage, probe.slug, 'index.html'), 'utf8')
+      const hrefs = [...linkHTML.matchAll(/href="?(\/css\/(?:two\.scss:css\/)?collision\.min\.[0-9a-f]+\.css)/g)]
+        .map(match => match[1])
+      assert.equal(new Set(hrefs).size, 2, 'distinct optional stylesheet requests must emit distinct URLs')
+      for (const [prefix, marker] of [['/css/two.scss:css/', 'first'], ['/css/', 'second']]) {
+        const href = hrefs.find(url => url.startsWith(`${prefix}collision.min.`))
+        assert.ok(href, `missing optional CSS target for ${marker}`)
+        const asset = readFileSync(path.join(linkDir, href.slice(1)), 'utf8')
+        assert.ok(asset.includes(`--hinode-floor-target:${marker}`), `wrong optional stylesheet for ${href}`)
+      }
+      console.log('PASS distinct optional stylesheet source and target pairs')
+    }
+
+    const build = run(binary, [...args, '--destination', publicDir], options)
     process.stdout.write(build.stdout)
     process.stderr.write(build.stderr)
     assertFloorBuild(`${build.stdout}\n${build.stderr}`, build.status)
@@ -275,6 +331,9 @@ if (runAsMain) {
     const css = stylesheets.map(filename => readFileSync(path.join(cssDir, filename), 'utf8')).join('\n')
     assertFloorCSS(css, probe.markers)
     assertFloorIcons(css, publicDir, resolved.baseurl, probe.nestedIcon)
+    const probeHTML = readFileSync(path.join(publicDir, resolved.defaultcontentlanguage, probe.slug, 'index.html'), 'utf8')
+    assert.match(probeHTML, /hinode-deferred-probe-ready/, 'an independent deferred block did not run alongside the production CSS')
+    assert.doesNotMatch(probeHTML, /__hdeferred\//, 'unresolved deferred output in the production page')
     console.log('PASS production SVG targets are unique, rendered and linked from CSS')
     console.log('PASS production CSS retains required type and class attribute selectors')
     console.log('PASS production dropdown caret border declarations')

@@ -1,0 +1,7 @@
+{{- /* Both deferred attributes use the same resource. PurgeCSS reads the completed
+       hugo_stats.json during this phase. */ -}}
+{{- $css := .css -}}
+{{- if .purge -}}
+    {{- $css = $css | css.PostCSS (dict "config" "config" "noMap" true) -}}
+{{- end -}}
+{{- return ($css | minify | fingerprint) -}}
