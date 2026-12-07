@@ -1,0 +1,106 @@
+{{- $error := false -}}
+{{- $supportsLibSass := lt hugo.Version "0.170.0" -}}
+{{- $transpiler := site.Params.main.build.transpiler | default (cond $supportsLibSass "libsass" "dartsass") -}}
+{{- $silence := slice -}}
+{{- $supportedTranspilers := slice "libsass" "dartsass" -}}
+{{- if not (in $supportedTranspilers $transpiler) -}}
+    {{- errorf "partial [head/stylesheet.html] - Invalid value for param 'transpiler': %s" $transpiler -}}
+    {{ $error = true }}
+{{- else if and (eq $transpiler "libsass") (not $supportsLibSass) -}}
+    {{- errorf "partial [head/stylesheet.html] - Param 'main.build.transpiler' cannot be set to 'libsass' on Hugo 0.170.0 or later. Set it to 'dartsass' and install the Dart Sass CLI." -}}
+    {{ $error = true }}
+{{- end -}}
+{{- if site.Params.main.build.silenceDeprecations -}}
+    {{- $silence = (slice "import" "color-functions" "global-builtin" "if-function" "legacy-js-api") -}}
+{{- end -}}
+
+{{- $source := .source }}
+{{- if not $source -}}
+    {{- if eq $transpiler "dartsass" }}{{ $source = "scss/app-dart.scss" }}{{ else }}{{ $source = "scss/app.scss" }}{{ end -}}
+{{- end -}}
+{{- $target := .target | default "css/main.css" -}}
+{{- $core := .core | default true -}}
+
+{{- $modules := "" -}}
+{{ $config := page.Scratch.Get "modules" }}
+{{ if not $config }}
+    {{ errorf "partial [head/stylesheet.html] - Cannot initialize module configuration" }}
+    {{ $error = true }}
+{{ end }}
+
+{{ if $core }}
+    {{- if reflect.IsSlice $config.excludeSCSS -}}
+        {{- $modules = complement $config.excludeSCSS (append $config.core $config.critical) -}}
+    {{ else }}
+        {{- $modules = append $config.core $config.critical -}}
+    {{ end }}
+{{- end -}}
+
+{{ if and site.Params.style.darkModeTint (not (findRE `\d+%` site.Params.style.darkModeTint)) }}
+    {{- errorf "partial [head/stylesheet.html] - Invalid value for site param 'style.darkModeTint': %s" site.Params.style.darkModeTint -}}
+    {{ $error = true }}
+{{ end}}
+
+{{- $navbarOffset := "0rem" -}}
+{{- $navbarOffsetXS := "0rem" -}}
+{{- if site.Params.navigation.fixed }}
+    {{ $navbarOffset = site.Params.navigation.offset | default "4rem" }}
+    {{ $navbarOffsetXS = site.Params.navigation.offsetXS | default $navbarOffset }}
+{{ end }}
+{{- $overlayOffset := $navbarOffset -}}
+{{- if site.Params.navigation.overlay }}{{ $overlayOffset = "0rem" }}{{ end }}
+{{- $vars := dict
+    "base-url"                (partialCached "utilities/GetBaseURL.html" site | default "/")
+    "theme-font"              (default "Inter" site.Params.style.themeFont)
+    "font-size-base"          (default "1rem" site.Params.style.fontSizeBase)
+    "primary"                 (default "#007bff" site.Params.style.primary)
+    "secondary"               (default "#6c757d" site.Params.style.secondary)
+    "success"                 (default "#198754" site.Params.style.success)
+    "info"                    (default "#0dcaf0" site.Params.style.info)
+    "warning"                 (default "#ffc107" site.Params.style.warning)
+    "danger"                  (default "#dc3545" site.Params.style.danger)
+    "light"                   (default "#f8f9fa" site.Params.style.light)
+    "dark"                    (default "#212529" site.Params.style.dark)
+    "navbar-height"           (site.Params.navigation.offset | default "4rem")
+    "navbar-offset"           $navbarOffset
+    "navbar-offset-xs"        $navbarOffsetXS
+    "navbar-size"             (site.Params.navigation.size | default "md")
+    "main-breakpoint"         (site.Params.main.breakpoint | default "md")
+    "overlay-offset"          $overlayOffset
+    "section-height"          (site.Params.main.sectionHeight | default "88vh")
+    "max-section-height"      (site.Params.main.maxSectionHeight | default "1024px")
+    "enable-dark-mode"        (printf "%t" ((default true (or site.Params.main.enableDarkMode site.Params.main.colorMode.enabled))))
+    "import-fonts"            (printf "%t" (not (hasPrefix (lower site.Params.style.themeFontPath) "http")))
+    "dark-mode-shade"         (default "0%" site.Params.style.darkModeShade)
+    "dark-mode-tint"          (default "0%" site.Params.style.darkModeTint)
+    "padding-x"               (default 4 site.Params.main.padding.x)
+    "padding-y"               (default 4 site.Params.main.padding.y)
+-}}
+
+{{- $options := (dict
+    "transpiler"          $transpiler
+    "silenceDeprecations" $silence
+    "targetPath"          $target
+    "enableSourceMap"     (not hugo.IsProduction)
+    "vars"                $vars
+) -}}
+{{- $bundle := partialCached "utilities/bundlev2.html" (dict
+    "page"      page
+    "match"     $source
+    "filename"  (printf "scss/bundle-%s.scss" (hash.XxHash $source))
+    "modules"   (partial "utilities/ToStringSlice.html" $modules)
+    "basepath"  "scss"
+    "debugging" site.Params.debugging.showSCSS
+) $source page.Language.Lang (delimit $modules ",") -}}
+
+{{- $css := false -}}
+{{- if and (gt ($bundle.bundle.Content | len) 0) (not $error) }}
+    {{/* bundlev2 already runs resources.ExecuteAsTemplate per source file, so the concatenated
+         bundle carries no unresolved templates — a second whole-bundle pass here was redundant. */}}
+    {{- $css = $bundle.bundle | toCSS $options -}}
+
+    {{ if $core }}
+        {{- partialCached "head/icons.html" (dict "css" $css) ($css.Content | md5) -}}
+    {{ end }}
+{{- end -}}
+{{- return $css -}}
