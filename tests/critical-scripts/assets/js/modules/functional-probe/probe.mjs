@@ -1,0 +1,2 @@
+export const hinodeFunctionalModuleProbe = true
+window.hinodeFunctionalModuleProbe = hinodeFunctionalModuleProbe

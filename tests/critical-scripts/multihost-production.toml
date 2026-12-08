@@ -1,0 +1,17 @@
+[params.tests]
+  criticalFunctional = true
+
+[languages.en]
+  baseURL = 'https://english.example.org/stage/'
+  [languages.en.params.main]
+    canonifyAssetsURLs = true
+[languages.fr]
+  baseURL = 'https://french.example.org/francais/'
+  [languages.fr.params.navigation]
+    fixed = true
+[languages.nl]
+  baseURL = 'https://dutch.example.org/stage/'
+  weight = 3
+  [languages.nl.params.main]
+    canonifyAssetsURLs = true
+    enableLanguageSelectionStorage = true

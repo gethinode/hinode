@@ -11,7 +11,7 @@
             <meta name="application" content="{{ with site.Params.application.name }}{{ . }} {{ end }}{{ $appVersion }}">
         {{- end -}}
     {{- end -}}
-    {{ partialCached "head/stylesheet-core.html" . -}}
+    {{ partial "head/stylesheet-core.html" . -}}
 
     {{ $config := page.Scratch.Get "modules" }}
     {{ if not $config }}

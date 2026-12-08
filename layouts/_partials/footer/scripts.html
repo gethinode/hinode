@@ -20,6 +20,24 @@
     {{- return $result -}}
 {{- end -}}
 
+{{- define "_partials/inline/script-link.html" -}}
+    {{- $resource := .resource -}}
+    {{- $link := "" -}}
+    {{- if .publishOnce -}}
+        {{/* Publish the native fingerprinted bytes once. Build the link for the page's host, since
+             the shared resource's permalink belongs to the site that first published it. */}}
+        {{- $content := $resource.Content -}}
+        {{- $ext := path.Ext .destination -}}
+        {{- $target := printf "%s.%s%s" (strings.TrimSuffix $ext .destination) (sha256 $content) $ext -}}
+        {{- $shared := resources.FromString $target $content -}}
+        {{- $_ := $shared.RelPermalink -}}
+        {{- $link = cond .absoluteURL (absURL $target) (relURL $target) -}}
+    {{- else -}}
+        {{- $link = cond .absoluteURL $resource.Permalink $resource.RelPermalink -}}
+    {{- end -}}
+    {{- return $link -}}
+{{- end -}}
+
 {{- define "_partials/inline/bundle-script.html" -}}
     {{- $page := .page -}}
     {{- $match := .match -}}
@@ -35,6 +53,7 @@
     {{- $globals := .globals | default dict -}}
     {{- $externals := partial "utilities/ToStringSlice.html" (.externals | default slice) -}}
     {{- $params := .params | default dict -}}
+    {{- $publishOnce := .publishOnce -}}
 
     {{- if and $cat (ne $cat "other") -}}
         {{- $destination = path.Join (path.Dir $destination) (printf "%s-%s%s" (path.BaseName $destination) $cat (path.Ext $destination)) -}}
@@ -92,7 +111,7 @@
         {{- end -}}
 
         {{- partial "templates/script.html" (dict
-            "link"        (cond $absoluteURL $js.Permalink $js.RelPermalink)
+            "link"        (partial "inline/script-link.html" (dict "resource" $js "destination" $destination "absoluteURL" $absoluteURL "publishOnce" $publishOnce))
             "category"    $cat
             "state"       $state
             "integrity"   $integrity
@@ -108,8 +127,9 @@
             {{- $integrity = $jsmod.Data.Integrity -}}
         {{- end -}}
 
+        {{- $moduleDestination := printf "%s.mjs" (strings.TrimSuffix (path.Ext $destination) $destination) -}}
         {{- partial "templates/script.html" (dict
-            "link"        (cond $absoluteURL $jsmod.Permalink $jsmod.RelPermalink)
+            "link"        (partial "inline/script-link.html" (dict "resource" $jsmod "destination" $moduleDestination "absoluteURL" $absoluteURL "publishOnce" $publishOnce))
             "category"    $cat
             "state"       $state
             "integrity"   $integrity
@@ -214,7 +234,8 @@
         engine (bundlev3): the theme's own scripts are template-free ES modules imported
         from the assets filesystem (skip-template), whereas modules with templated glue
         (no `disableTemplate` in their module config) keep the inline ExecuteAsTemplate
-        lane via enable-template. */}}
+        lane via enable-template. In multihost production these bundles have no linked source
+        maps, so each fingerprinted script can be published once across the hosts. */}}
     {{- if ne $args.type "optional" -}}
         {{- range $cat, $val := $categories -}}
             {{- if or (gt ($val | len) 0) (eq $args.type "critical") -}}
@@ -282,6 +303,7 @@
                     "skipTemplate"   true
                     "enableTemplate" $enableTemplate
                     "absoluteURL"    $absoluteURL
+                    "publishOnce"    (and hugo.IsProduction hugo.IsMultihost)
                     "state"          (cond (eq $args.type "critical") "immediate" "defer")
                     "engine"         "bundlev3"
                     "globals"        $globals
