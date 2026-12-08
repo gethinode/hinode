@@ -93,8 +93,13 @@ Start a new Hinode project in three steps:
 
     ```bash
     hugo mod init example.com/my-hinode-site
-    echo "[[module.imports]]" >> hugo.toml
-    echo "path = 'github.com/gethinode/hinode'" >> hugo.toml
+    ```
+
+    Add the Hinode module import at the end of `hugo.toml` and save the file as UTF-8.
+
+    ```toml
+    [[module.imports]]
+      path = "github.com/gethinode/hinode/v3"
     ```
 
 3. **Start a development server**
