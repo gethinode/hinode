@@ -1,0 +1,7 @@
+contentDir = 'alias-content'
+
+[params.tests]
+criticalAlias = true
+
+[params.modules.alias-probe]
+integration = 'critical'
