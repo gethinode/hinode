@@ -94,6 +94,23 @@ for (const environment of ['development', 'multihost', 'monolingual', 'productio
   })
 }
 
+test('a development alias and its target publish one configured critical bundle', () => {
+  build('development', (output, log) => {
+    assert.doesNotMatch(log, /Duplicate target paths:[^\n]*[\\/]js[\\/]critical\.bundle/)
+
+    const expected = '/stage/js/critical.bundle.en.js'
+    assert.ok(publishedScripts(output, path.join('en', 'previous')).some(({ src }) => src === expected))
+    assert.ok(publishedScripts(output, 'en').some(({ src }) => src === expected))
+
+    const filename = path.posix.basename(expected)
+    const bytes = readFileSync(path.join(output, 'js', filename), 'utf8')
+    assert.match(bytes, /hinodeAliasCriticalProbe = "configured"/)
+    assert.equal(bytes.trimEnd().split('\n').at(-1), `//# sourceMappingURL=${filename}.map`)
+    const map = JSON.parse(readFileSync(path.join(output, 'js', `${filename}.map`), 'utf8'))
+    assert.ok(map.sources.some(source => source.endsWith('/languageSelector.js')))
+  }, ['--config', 'hugo.toml,development-alias.toml'])
+})
+
 test('multihost production publishes one copy of each critical bundle per host', () => {
   let sharedHostFilename
   build('production', output => {

@@ -18,6 +18,9 @@ disableKinds = ['section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '4
   source = 'layouts'
   target = 'layouts'
 [[module.mounts]]
+  source = '../../layouts/alias.html'
+  target = 'layouts/alias.html'
+[[module.mounts]]
   source = 'assets'
   target = 'assets'
 [[module.mounts]]

@@ -3,8 +3,13 @@
 {{- if site.Params.tests.criticalFunctional -}}
     {{- $functional = slice "functional-probe" -}}
 {{- end -}}
-{{- .Scratch.Set "modules" (dict "core" $core "critical" $functional
-    "categories" (dict "other" $core "functional" $functional)
-    "modules" (dict "functional-probe" (dict "disabletemplate" true))) -}}
+{{- if site.Params.tests.criticalAlias -}}
+    {{- .Scratch.Set "modules" (partialCached "utilities/InitModules.html" .) -}}
+    {{- .Scratch.Set "aliasProbeReady" true -}}
+{{- else -}}
+    {{- .Scratch.Set "modules" (dict "core" $core "critical" $functional
+        "categories" (dict "other" $core "functional" $functional)
+        "modules" (dict "functional-probe" (dict "disabletemplate" true))) -}}
+{{- end -}}
 {{- partial "footer/scripts.html" (dict "page" . "type" "critical") -}}
 {{- partial "footer/scripts.html" (dict "page" . "type" "core") -}}

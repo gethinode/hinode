@@ -7,8 +7,16 @@
     <meta name="robots" content="noindex">
     <meta charset="utf-8">
     <noscript><meta http-equiv="refresh" content="0; url={{ .Permalink }}"></noscript>
-    {{ if and page site.Params.main.enableLanguageSelectionStorage }} 
-      {{- partial "footer/scripts.html" (dict "page" page "type" "critical") -}}
+    {{ if and page site.Params.main.enableLanguageSelectionStorage }}
+      {{- if hugo.IsProduction -}}
+        {{- partial "footer/scripts.html" (dict "page" page "type" "critical") -}}
+      {{- else -}}
+        {{- /* The target page initializes its scratch during rendering. Wait before
+              using its development bundle, which has a fixed URL and linked source map. */ -}}
+        {{- with (templates.Defer (dict "data" page)) -}}
+          {{- partial "footer/scripts.html" (dict "page" . "type" "critical") -}}
+        {{- end -}}
+      {{- end -}}
     {{ else }}
       <script src='{{ partial "utilities/GetStaticURL" (dict "url" "js/alias.js") }}'></script>
     {{ end }}
