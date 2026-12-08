@@ -53,7 +53,7 @@
     {{- $globals := .globals | default dict -}}
     {{- $externals := partial "utilities/ToStringSlice.html" (.externals | default slice) -}}
     {{- $params := .params | default dict -}}
-    {{- $publishOnce := and .critical hugo.IsProduction hugo.IsMultihost -}}
+    {{- $publishOnce := .publishOnce -}}
 
     {{- if and $cat (ne $cat "other") -}}
         {{- $destination = path.Join (path.Dir $destination) (printf "%s-%s%s" (path.BaseName $destination) $cat (path.Ext $destination)) -}}
@@ -234,7 +234,8 @@
         engine (bundlev3): the theme's own scripts are template-free ES modules imported
         from the assets filesystem (skip-template), whereas modules with templated glue
         (no `disableTemplate` in their module config) keep the inline ExecuteAsTemplate
-        lane via enable-template. */}}
+        lane via enable-template. In multihost production these bundles have no linked source
+        maps, so each fingerprinted script can be published once across the hosts. */}}
     {{- if ne $args.type "optional" -}}
         {{- range $cat, $val := $categories -}}
             {{- if or (gt ($val | len) 0) (eq $args.type "critical") -}}
@@ -302,7 +303,7 @@
                     "skipTemplate"   true
                     "enableTemplate" $enableTemplate
                     "absoluteURL"    $absoluteURL
-                    "critical"       (eq $args.type "critical")
+                    "publishOnce"    (and hugo.IsProduction hugo.IsMultihost)
                     "state"          (cond (eq $args.type "critical") "immediate" "defer")
                     "engine"         "bundlev3"
                     "globals"        $globals

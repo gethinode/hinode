@@ -7,6 +7,8 @@
     canonifyAssetsURLs = true
 [languages.fr]
   baseURL = 'https://french.example.org/francais/'
+  [languages.fr.params.navigation]
+    fixed = true
 [languages.nl]
   baseURL = 'https://dutch.example.org/stage/'
   weight = 3
