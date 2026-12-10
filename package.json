@@ -133,7 +133,7 @@
     "parse5": "8.1.1",
     "playwright": "1.65.1",
     "replace-in-files-cli": "^4.0.0",
-    "semantic-release": "^26.0.1",
+    "semantic-release": "^26.0.2",
     "shx": "^0.4.0",
     "stylelint": "^17.16.0",
     "stylelint-config-standard-scss": "^17.0.0"
