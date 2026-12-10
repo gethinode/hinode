@@ -24,4 +24,7 @@
       "Permalink" $page.Permalink "Kind" $page.Kind "Section" "blog"
       "Date" $page.Date "Lastmod" $page.Lastmod "Scratch" $page.Scratch -}}
   <template data-share-metadata="article">{{ partial "head/structured-data.html" $article }}</template>
+  {{- /* A section outside the default list, which emits an Article only once schema.sections
+        names it. */ -}}
+  <template data-share-metadata="insights">{{ partial "head/structured-data.html" (merge $article (dict "Section" "insights")) }}</template>
 {{- end -}}

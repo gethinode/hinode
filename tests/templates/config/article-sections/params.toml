@@ -1,0 +1,4 @@
+# Overlay for the `test:templates` build with `--environment article-sections`. A configured list
+# replaces the default one: the insights fixture gains an Article and the blog fixture loses it.
+[schema]
+  sections = ["insights"]

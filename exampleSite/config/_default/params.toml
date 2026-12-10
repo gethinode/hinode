@@ -223,7 +223,8 @@
     github = "https://github.com/gethinode/hinode"
     # legalName = "" # for an Organization only, as are description and address
     # description = ""
-    section = "blog"
+    # Regular pages in these sections publish Article structured data. An empty list disables it.
+    sections = ["blog", "docs", "tutorial", "showcase"]
     # [schema.address] # street, postalCode, locality, region, country
     #     locality = ""
     #     country = ""

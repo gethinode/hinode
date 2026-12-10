@@ -1,0 +1,5 @@
+# Overlay for the `test:templates` build with `--environment article-sections-string`. A single
+# string is a one-item list. "blogging" contains "blog", so a substring match would wrongly give
+# the blog fixture an Article.
+[schema]
+  sections = "blogging"
