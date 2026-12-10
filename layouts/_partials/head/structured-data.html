@@ -3,13 +3,28 @@
 {{ $baseURL := "/" | absURL -}}
 
 {{/* Regular pages in these sections declare themselves an Article. schema.sections replaces
-     the default list; an empty list emits no Article at all, and a single string is read as a
-     one-item list. `in` must only ever see a slice: on a string it matches substrings, so
+     the default list; an empty list disables automatic selection, and a single string is read
+     as a one-item list. `in` must only ever see a slice: on a string it matches substrings, so
      "news-blog" would otherwise count as "blog". */ -}}
 {{ $articleSections := slice "blog" "docs" "tutorial" "showcase" -}}
 {{ with .Site.Params.schema -}}
   {{ if isset . "sections" -}}
     {{ $articleSections = cond (reflect.IsSlice .sections) .sections (slice .sections) -}}
+  {{ end -}}
+{{ end -}}
+
+{{ $params := .Params | default dict -}}
+{{ $pageSchema := dict -}}
+{{ if reflect.IsMap $params.schema }}{{ $pageSchema = $params.schema }}{{ end -}}
+{{ $isCollection := or (in (slice "taxonomy" "term") .Kind) (and (eq .Kind "section") (eq (printf "%T" $pageSchema.collection) "bool") $pageSchema.collection) -}}
+{{ $articleType := "" -}}
+{{ if eq .Kind "page" -}}
+  {{ if in $articleSections .Section }}{{ $articleType = "Article" }}{{ end -}}
+  {{ $setting := $pageSchema.article -}}
+  {{ if eq (printf "%T" $setting) "bool" -}}
+    {{ $articleType = cond $setting "Article" "" -}}
+  {{ else if and (eq (printf "%T" $setting) "string") (in (slice "Article" "BlogPosting" "NewsArticle") $setting) -}}
+    {{ $articleType = $setting -}}
   {{ end -}}
 {{ end -}}
 
@@ -34,13 +49,6 @@
 {{ range slice .Site.Params.schema.twitter .Site.Params.schema.linkedin .Site.Params.schema.github }}
   {{ with . }}{{ $alt = $alt | append . }}{{ end }}
 {{ end }}
-{{ $authorAlt := slice }}
-{{ with .Site.Params.schema.author }}
-  {{ range slice .twitter .linkedin .github }}
-    {{ with . }}{{ $authorAlt = $authorAlt | append . }}{{ end }}
-  {{ end }}
-{{ end }}
-
 {{ $address := dict -}}
 {{ with .Site.Params.schema.address -}}
   {{ $fields := dict "streetAddress" .street "postalCode" .postalcode "addressLocality" .locality "addressRegion" .region "addressCountry" .country -}}
@@ -112,11 +120,7 @@
       {{ end -}}
     },
     {
-      {{ if and (ne .Kind "taxonomy") (ne .Kind "term") -}}
-        "@type": "WebPage",
-      {{ else -}}
-        "@type": "CollectionPage",
-      {{ end -}}
+      "@type": {{ cond $isCollection "CollectionPage" "WebPage" }},
       "@id": {{ .Permalink }},
       "url": {{ .Permalink }},
       "name": "{{ .Title }}",
@@ -164,12 +168,13 @@
         }{{ end }}]
     }
 
-    {{ if and (eq .Kind "page") (in $articleSections .Section) -}}
+    {{ if $articleType -}}
+    {{ $authors := partial "inline/structured-data/authors.html" (dict "params" $params "default" .Site.Params.schema.author "baseURL" $baseURL) -}}
     ,{
       "@context": "https://schema.org",
       "@graph": [
         {
-          "@type": "Article",
+          "@type": {{ $articleType }},
           "@id": {{ print .Permalink "#/schema/article/1" }},
           "headline": "{{ .Title }}",
           "description": "{{ .Description }}",
@@ -181,9 +186,11 @@
           },
           {{ with .Date }}"datePublished": "{{ .Format "2006-01-02T15:04:05Z07:00" }}",{{ end -}}
           {{ with .Lastmod }}"dateModified": "{{ .Format "2006-01-02T15:04:05Z07:00" }}",{{ end -}}
-          "author": {
-            "@id": {{ print $baseURL "#/schema/person/2" }}
-          },
+          {{ with $authors -}}
+            {{ $refs := slice -}}
+            {{ range . }}{{ $refs = $refs | append (dict "@id" (index . "@id")) }}{{ end -}}
+            "author": {{ cond (eq (len $refs) 1) (index $refs 0) $refs }},
+          {{ end -}}
           {{ if eq .Site.Params.schema.type "Organization" -}}
             "publisher": {
               "@id": {{ print $baseURL "#/schema/organization/1" }}
@@ -193,25 +200,20 @@
               "@id": {{ print $baseURL "#/schema/person/1" }}
             }
           {{ end -}}
-          {{ if not $omitThumbnail -}}
+          {{ if and (not $omitThumbnail) ($.Scratch.Get "thumbnail") (not ($.Scratch.Get "thumbnail-fallback")) -}}
           ,"image": {
             "@id": {{ print .Permalink "#/schema/image/2" }}
           }
           {{ end -}}
         }
       ]
-    },
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Person",
-          "@id": {{ print $baseURL "#/schema/person/2" }},
-          "name": {{ .Site.Params.schema.author.name }},
-          "sameAs": {{ $authorAlt | uniq }}
-        }
-      ]
     }
+    {{ with $authors -}}
+    ,{
+      "@context": "https://schema.org",
+      "@graph": {{ . }}
+    }
+    {{ end -}}
     {{ end -}}
     {{ if not $omitThumbnail -}}
     ,{
@@ -231,3 +233,48 @@
   ]
 }
 </script>
+
+{{/* Resolve explicit bylines against optional metadata in data/authors.yaml. The configured
+     default also supplies metadata when the byline names that author explicitly. */}}
+{{ define "_partials/inline/structured-data/authors.html" -}}
+  {{ $default := .default | default dict -}}
+  {{ $byline := $default.name -}}
+  {{ if isset .params "author" }}{{ $byline = .params.author }}{{ end -}}
+  {{ if not (reflect.IsSlice $byline) }}{{ $byline = slice $byline }}{{ end -}}
+  {{ $names := slice -}}
+  {{ range $byline -}}
+    {{ if eq (printf "%T" .) "string" -}}
+      {{ with strings.TrimSpace . }}{{ $names = $names | append . }}{{ end -}}
+    {{ end -}}
+  {{ end -}}
+
+  {{ $profiles := hugo.Data.authors | default dict -}}
+  {{ $authors := slice -}}
+  {{ range $names | uniq -}}
+    {{ $name := . -}}
+    {{ $profile := dict -}}
+    {{ $id := print "#/schema/author/" (sha256 $name) -}}
+    {{ if eq $name $default.name -}}
+      {{ $profile = $default -}}
+      {{ $id = "#/schema/person/2" -}}
+    {{ end -}}
+    {{ if reflect.IsMap $profiles -}}
+      {{ with index $profiles $name -}}
+        {{ if reflect.IsMap . -}}
+          {{ if reflect.IsMap .schema }}{{ $profile = merge $profile .schema }}{{ end -}}
+        {{ end -}}
+      {{ end -}}
+    {{ end -}}
+    {{ $type := cond (eq $profile.type "Organization") "Organization" "Person" -}}
+    {{ $links := slice -}}
+    {{ range slice $profile.twitter $profile.linkedin $profile.github -}}
+      {{ with . }}{{ $links = $links | append . }}{{ end -}}
+    {{ end -}}
+    {{ $sameAs := or $profile.sameAs $profile.sameas -}}
+    {{ if reflect.IsSlice $sameAs }}{{ $links = $links | append $sameAs }}{{ end -}}
+    {{ $author := dict "@type" $type "@id" (print $.baseURL $id) "name" $name "sameAs" ($links | uniq) -}}
+    {{ with $profile.url }}{{ $author = merge $author (dict "url" (absURL .)) }}{{ end -}}
+    {{ $authors = $authors | append $author -}}
+  {{ end -}}
+  {{ return $authors -}}
+{{ end -}}

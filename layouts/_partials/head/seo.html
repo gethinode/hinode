@@ -36,6 +36,7 @@
 {{- $needsRasterFallback := false -}}
 {{- $thumbnailFailed := false -}}
 {{- $.Scratch.Set "thumbnail-omitted" false -}}
+{{- $.Scratch.Set "thumbnail-fallback" false -}}
 {{- $source := "" -}}
 {{- $sourceURL := "" -}}
 {{- $raster := "" -}}
@@ -100,6 +101,7 @@
     {{ $.Scratch.Set "thumbnail-omitted" true -}}
 {{ else if or $needsRasterFallback $thumbnailFailed $legacy.invalidPath -}}
     {{ with partial "inline/seo/raster-fallback.html" . -}}
+        {{ $.Scratch.Set "thumbnail-fallback" true -}}
         {{ $imgURL = .url }}{{ $imgType = .type }}{{ $imgWidth = .width }}{{ $imgHeight = .height -}}
     {{ else -}}
         {{ $.Scratch.Set "thumbnail-omitted" true -}}
@@ -131,6 +133,7 @@
         {{ with .Site.Params.schema.image -}}
             {{ if .url -}}
                 {{ $imgURL = .url | absURL -}}
+                {{ $.Scratch.Set "thumbnail-fallback" true -}}
                 {{ $imgType = partial "assets/helpers/image-media-type.html" (dict "src" .url) -}}
                 {{ $width := partial "assets/helpers/positive-integer.html" .width -}}
                 {{ $height := partial "assets/helpers/positive-integer.html" .height -}}
@@ -142,6 +145,7 @@
     {{ end -}}
     {{ if not $imgURL -}}
         {{ with $.Site.Params.opengraph.images -}}
+            {{ $.Scratch.Set "thumbnail-fallback" true -}}
             {{ $imgURL = index . 0 | absURL -}}
             {{ $imgType = partial "assets/helpers/image-media-type.html" (dict "src" (index . 0)) -}}
         {{ end -}}

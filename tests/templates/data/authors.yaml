@@ -1,0 +1,6 @@
+Editorial team:
+  schema:
+    type: Organization
+    url: /team/
+    sameAs:
+      - https://example.net/editorial
