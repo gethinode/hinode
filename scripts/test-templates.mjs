@@ -13,7 +13,16 @@ const homepage = path.join(root, 'tests/templates/public/index.html')
 const want = 'https://example.org/share/post/'
 const htmlNamespace = 'http://www.w3.org/1999/xhtml'
 const environments = [null, 'theme-icons', 'menu-case', 'quiet-caption', 'external-link-defaults',
-  'bookshop-live', 'og-schema', 'og-schema-partial', 'og-schema-height', 'og-schema-units', 'og-fallback']
+  'bookshop-live', 'og-schema', 'og-schema-partial', 'og-schema-height', 'og-schema-units', 'og-fallback',
+  'article-sections', 'article-sections-off', 'article-sections-string']
+// Expected Article count per share-metadata fixture: the blog fixture is in the default
+// schema.sections list, the insights fixture is not. Environments not listed use the default.
+const articleCounts = {
+  default: { page: 0, article: 1, insights: 0 },
+  'article-sections': { page: 0, article: 0, insights: 1 },
+  'article-sections-off': { page: 0, article: 0, insights: 0 },
+  'article-sections-string': { page: 0, article: 0, insights: 0 }
+}
 const attributes = node => Object.fromEntries((node.attrs || []).map(({ name, value }) => [name, value]))
 const element = (node, name) => node.namespaceURI === htmlNamespace && node.tagName === name
 
@@ -26,8 +35,8 @@ function * descendants (node) {
 function checkMetadata (document, environment) {
   const fixtures = [...descendants(document)].filter(node =>
     element(node, 'template') && Object.hasOwn(attributes(node), 'data-share-metadata'))
-  assert.equal(fixtures.length, 2, 'share metadata: expected page and article fixtures')
-  for (const [name, articleCount] of [['page', 0], ['article', 1]]) {
+  assert.equal(fixtures.length, 3, 'share metadata: expected page, article and insights fixtures')
+  for (const [name, articleCount] of Object.entries(articleCounts[environment] || articleCounts.default)) {
     const matches = fixtures.filter(node => attributes(node)['data-share-metadata'] === name)
     assert.equal(matches.length, 1, `share metadata: expected one ${name} fixture`)
     // These are the direct children of the head fragment, not tag-like text or inert descendants.
@@ -69,8 +78,9 @@ function checkMetadata (document, environment) {
     assert.equal(pages[0]['@id'], want, 'share metadata JSON-LD: expected clean WebPage id')
     assert.equal(pages[0].url, want, 'share metadata JSON-LD: expected clean WebPage URL')
     const articles = graph.filter(node => node['@type'] === 'Article')
-    assert.equal(articles.length, articleCount, 'share metadata JSON-LD: unexpected Article count')
+    assert.equal(articles.length, articleCount, `share metadata JSON-LD: unexpected Article count for ${name}`)
     for (const article of articles) {
+      assert.equal(article['@id'], `${want}#/schema/article/1`, 'share metadata JSON-LD: expected per-page Article id')
       assert.equal(article.mainEntityOfPage?.['@id'], want, 'share metadata JSON-LD: expected clean Article page')
       assert.equal(article.isPartOf?.['@id'], want, 'share metadata JSON-LD: expected clean Article parent')
     }

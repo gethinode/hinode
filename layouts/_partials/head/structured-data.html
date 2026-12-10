@@ -2,6 +2,17 @@
 {{/* Adapted from Doks (https://github.com/h-enk/doks), Copyright (c) 2018-present Gridsome, 2020-present Henk Verlinde, MIT License. See THIRD-PARTY-NOTICES.md. */}}
 {{ $baseURL := "/" | absURL -}}
 
+{{/* Regular pages in these sections declare themselves an Article. schema.sections replaces
+     the default list; an empty list emits no Article at all, and a single string is read as a
+     one-item list. `in` must only ever see a slice: on a string it matches substrings, so
+     "news-blog" would otherwise count as "blog". */ -}}
+{{ $articleSections := slice "blog" "docs" "tutorial" "showcase" -}}
+{{ with .Site.Params.schema -}}
+  {{ if isset . "sections" -}}
+    {{ $articleSections = cond (reflect.IsSlice .sections) .sections (slice .sections) -}}
+  {{ end -}}
+{{ end -}}
+
 {{/* Build the breadcrumb trail from the page ancestry. Reconstructing it by trimming
      baseURL off .Permalink and splitting the remainder breaks on a relative baseURL:
      `replace` is global, so a baseURL of "/" strips every separator in the path and the
@@ -153,13 +164,13 @@
         }{{ end }}]
     }
 
-    {{ if and (eq .Kind "page") (or (eq .Section "blog") (eq .Section "docs") (eq .Section "tutorial") (eq .Section "showcase")) -}}
+    {{ if and (eq .Kind "page") (in $articleSections .Section) -}}
     ,{
       "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "Article",
-          "@id": {{ print $baseURL "#/schema/article/1" }},
+          "@id": {{ print .Permalink "#/schema/article/1" }},
           "headline": "{{ .Title }}",
           "description": "{{ .Description }}",
           "isPartOf": {

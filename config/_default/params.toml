@@ -280,7 +280,8 @@
     # twitter = "https://twitter.com/gethinode"
     # linkedIn = ""
     github = "https://github.com/gethinode/hinode"
-    section = "blog"
+    # Regular pages in these sections publish Article structured data. An empty list disables it.
+    sections = ["blog", "docs", "tutorial", "showcase"]
     [schema.author]
         name = "Mark Dumay"
         # twitter = "https://twitter.com/markdumay"
