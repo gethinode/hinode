@@ -77,6 +77,9 @@ function checkMetadata (document, environment) {
     assert.equal(pages.length, 1, 'share metadata JSON-LD: expected one WebPage')
     assert.equal(pages[0]['@id'], want, 'share metadata JSON-LD: expected clean WebPage id')
     assert.equal(pages[0].url, want, 'share metadata JSON-LD: expected clean WebPage URL')
+    const breadcrumb = graph.find(node => node['@type'] === 'BreadcrumbList')
+    assert.equal(breadcrumb?.itemListElement.at(-1)?.item.name, 'Tips & tricks: "C++" for café owners',
+      `share metadata JSON-LD: expected the current page title in the final breadcrumb for ${name}`)
     const articles = graph.filter(node => node['@type'] === 'Article')
     assert.equal(articles.length, articleCount, `share metadata JSON-LD: unexpected Article count for ${name}`)
     for (const article of articles) {

@@ -27,7 +27,7 @@
 {{ end -}}
 {{ $breadcrumb = $breadcrumb | append (dict
     "url" .Permalink
-    "name" (cond .IsHome (T "home") .LinkTitle)
+    "name" (cond .IsHome (T "home") (or .Title .LinkTitle))
     "position" (add (len $breadcrumb) 1)) -}}
 
 {{ $alt := slice }}
