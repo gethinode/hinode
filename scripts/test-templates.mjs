@@ -14,14 +14,16 @@ const want = 'https://example.org/share/post/'
 const htmlNamespace = 'http://www.w3.org/1999/xhtml'
 const environments = [null, 'theme-icons', 'menu-case', 'quiet-caption', 'external-link-defaults',
   'bookshop-live', 'og-schema', 'og-schema-partial', 'og-schema-height', 'og-schema-units', 'og-fallback',
-  'article-sections', 'article-sections-off', 'article-sections-string']
+  'article-sections', 'article-sections-off', 'article-sections-string', 'article-options']
 // Expected Article count per share-metadata fixture: the blog fixture is in the default
 // schema.sections list, the insights fixture is not. Environments not listed use the default.
 const articleCounts = {
   default: { page: 0, article: 1, insights: 0 },
   'article-sections': { page: 0, article: 0, insights: 1 },
   'article-sections-off': { page: 0, article: 0, insights: 0 },
-  'article-sections-string': { page: 0, article: 0, insights: 0 }
+  'article-sections-string': { page: 0, article: 0, insights: 0 },
+  'og-schema': { page: 0, article: 1, insights: 0, 'article-fallback': 1 },
+  'article-options': { page: 0, article: 1, insights: 0, 'article-off': 0, 'article-on': 1, collection: 0, 'regular-page': 0, 'blog-posting': 1 }
 }
 const attributes = node => Object.fromEntries((node.attrs || []).map(({ name, value }) => [name, value]))
 const element = (node, name) => node.namespaceURI === htmlNamespace && node.tagName === name
@@ -35,8 +37,9 @@ function * descendants (node) {
 function checkMetadata (document, environment) {
   const fixtures = [...descendants(document)].filter(node =>
     element(node, 'template') && Object.hasOwn(attributes(node), 'data-share-metadata'))
-  assert.equal(fixtures.length, 3, 'share metadata: expected page, article and insights fixtures')
-  for (const [name, articleCount] of Object.entries(articleCounts[environment] || articleCounts.default)) {
+  const expected = Object.entries(articleCounts[environment] || articleCounts.default)
+  assert.equal(fixtures.length, expected.length, 'share metadata: expected all configured fixtures')
+  for (const [name, articleCount] of expected) {
     const matches = fixtures.filter(node => attributes(node)['data-share-metadata'] === name)
     assert.equal(matches.length, 1, `share metadata: expected one ${name} fixture`)
     // These are the direct children of the head fragment, not tag-like text or inert descendants.
@@ -73,19 +76,46 @@ function checkMetadata (document, environment) {
         else graph.push(node)
       }
     }
-    const pages = graph.filter(node => node['@type'] === 'WebPage')
-    assert.equal(pages.length, 1, 'share metadata JSON-LD: expected one WebPage')
-    assert.equal(pages[0]['@id'], want, 'share metadata JSON-LD: expected clean WebPage id')
-    assert.equal(pages[0].url, want, 'share metadata JSON-LD: expected clean WebPage URL')
+    const pageUrl = name === 'article-fallback' ? 'https://example.org/seo/plain/' : want
+    const pageTitle = name === 'article-fallback' ? 'Plain' : 'Tips & tricks: "C++" for café owners'
+    const pages = graph.filter(node => ['WebPage', 'CollectionPage'].includes(node['@type']))
+    assert.equal(pages.length, 1, 'share metadata JSON-LD: expected one page node')
+    assert.equal(pages[0]['@type'], name === 'collection' ? 'CollectionPage' : 'WebPage', `share metadata JSON-LD: page type for ${name}`)
+    assert.equal(pages[0]['@id'], pageUrl, 'share metadata JSON-LD: expected clean WebPage id')
+    assert.equal(pages[0].url, pageUrl, 'share metadata JSON-LD: expected clean WebPage URL')
     const breadcrumb = graph.find(node => node['@type'] === 'BreadcrumbList')
-    assert.equal(breadcrumb?.itemListElement.at(-1)?.item.name, 'Tips & tricks: "C++" for café owners',
+    assert.equal(breadcrumb?.itemListElement.at(-1)?.item.name, pageTitle,
       `share metadata JSON-LD: expected the current page title in the final breadcrumb for ${name}`)
-    const articles = graph.filter(node => node['@type'] === 'Article')
+    const articles = graph.filter(node => ['Article', 'BlogPosting', 'NewsArticle'].includes(node['@type']))
     assert.equal(articles.length, articleCount, `share metadata JSON-LD: unexpected Article count for ${name}`)
+    const articleType = { 'blog-posting': 'BlogPosting', 'article-fallback': 'NewsArticle' }[name] || 'Article'
     for (const article of articles) {
-      assert.equal(article['@id'], `${want}#/schema/article/1`, 'share metadata JSON-LD: expected per-page Article id')
-      assert.equal(article.mainEntityOfPage?.['@id'], want, 'share metadata JSON-LD: expected clean Article page')
-      assert.equal(article.isPartOf?.['@id'], want, 'share metadata JSON-LD: expected clean Article parent')
+      assert.equal(article['@type'], articleType, `share metadata JSON-LD: article type for ${name}`)
+      assert.equal(article['@id'], `${pageUrl}#/schema/article/1`, 'share metadata JSON-LD: expected per-page Article id')
+      assert.equal(article.mainEntityOfPage?.['@id'], pageUrl, 'share metadata JSON-LD: expected clean Article page')
+      assert.equal(article.isPartOf?.['@id'], pageUrl, 'share metadata JSON-LD: expected clean Article parent')
+      if (name === 'article-fallback') {
+        assert.equal(article.image, undefined, 'a site fallback is not the article image')
+        assert.equal(pages[0].primaryImageOfPage?.['@id'], `${pageUrl}#/schema/image/2`)
+        const ogImage = nodes.find(node => element(node, 'meta') && attributes(node).property === 'og:image')
+        assert.ok(attributes(ogImage).content, 'sharing still uses the site fallback')
+      } else {
+        assert.equal(article.image?.['@id'], `${pageUrl}#/schema/image/2`, 'share metadata JSON-LD: article keeps its own image')
+      }
+      if (name === 'article-on') assert.equal(article.author, undefined, 'an empty byline suppresses the default author')
+      if (name === 'article' && environment === 'article-options') {
+        const author = graph.find(node => node['@id'] === article.author?.['@id'])
+        assert.equal(author?.name, 'Default Author')
+        assert.equal(author?.['@id'], 'https://example.org/#/schema/person/2')
+      }
+      if (name === 'blog-posting') {
+        const authors = article.author.map(ref => graph.find(node => node['@id'] === ref['@id']))
+        assert.deepEqual(authors.map(author => [author['@type'], author.name]), [
+          ['Person', 'Taylor Avery'], ['Organization', 'Editorial team']
+        ])
+        assert.equal(authors[1].url, 'https://example.org/team/')
+        assert.deepEqual(authors[1].sameAs, ['https://example.net/editorial'])
+      }
     }
   }
   console.log(`PASS sharing metadata DOM: ${environment}`)

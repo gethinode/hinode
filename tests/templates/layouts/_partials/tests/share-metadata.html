@@ -27,4 +27,20 @@
   {{- /* A section outside the default list, which emits an Article only once schema.sections
         names it. */ -}}
   <template data-share-metadata="insights">{{ partial "head/structured-data.html" (merge $article (dict "Section" "insights")) }}</template>
+  {{- if eq hugo.Environment "article-options" -}}
+    {{- $authors := slice "Taylor Avery" "Editorial team" "Taylor Avery" -}}
+    {{- $options := dict "schema" (dict "article" "BlogPosting") "author" $authors -}}
+    <template data-share-metadata="blog-posting">{{ partial "head/structured-data.html" (merge $article (dict "Params" $options "Section" "insights")) }}</template>
+    {{- $params := dict "schema" (dict "article" false) -}}
+    <template data-share-metadata="article-off">{{ partial "head/structured-data.html" (merge $article (dict "Params" $params)) }}</template>
+    {{- $params = dict "schema" (dict "article" true) "author" (slice) -}}
+    <template data-share-metadata="article-on">{{ partial "head/structured-data.html" (merge $article (dict "Params" $params "Section" "insights")) }}</template>
+    {{- $params = dict "schema" (dict "collection" true "article" "BlogPosting") -}}
+    <template data-share-metadata="collection">{{ partial "head/structured-data.html" (merge $article (dict "Params" $params "Kind" "section")) }}</template>
+    {{- $params = dict "schema" (dict "collection" true) -}}
+    <template data-share-metadata="regular-page">{{ partial "head/structured-data.html" (merge $article (dict "Params" $params "Section" "insights")) }}</template>
+  {{- end -}}
+  {{- if eq hugo.Environment "og-schema" -}}
+    <template data-share-metadata="article-fallback">{{ partial "head/seo.html" (site.GetPage "/seo/plain") | safeHTML }}</template>
+  {{- end -}}
 {{- end -}}

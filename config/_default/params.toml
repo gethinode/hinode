@@ -280,7 +280,12 @@
     # twitter = "https://twitter.com/gethinode"
     # linkedIn = ""
     github = "https://github.com/gethinode/hinode"
-    # Regular pages in these sections publish Article structured data. An empty list disables it.
+    # Regular pages in these sections emit Article metadata by default. An empty list removes that default.
+    # Page front matter can set schema.article to true, false, Article, BlogPosting, or NewsArticle.
+    # A section landing page can use schema.collection = true to emit CollectionPage.
+    # Author names come from a page's author field. Profiles in data/authors.yaml can add
+    # schema.type (Person or Organization), schema.url, and a list in schema.sameAs.
+    # The author below is used for articles without a byline.
     sections = ["blog", "docs", "tutorial", "showcase"]
     [schema.author]
         name = "Mark Dumay"
