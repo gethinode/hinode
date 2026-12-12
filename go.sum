@@ -42,6 +42,8 @@ github.com/gethinode/mod-flexsearch/v5 v5.4.2 h1:tiVWF+WiZSmm4WA2s08u9Yf41khMZPo
 github.com/gethinode/mod-flexsearch/v5 v5.4.2/go.mod h1:J/zdm5UKEXS1XKcM8knw3Pb/7LkFqY4UqmQxfTA6uf0=
 github.com/gethinode/mod-flexsearch/v5 v5.4.3 h1:DKrRkeJgYaf3gT63UoHJB9Gog8Qv0FdTddsbphrWasU=
 github.com/gethinode/mod-flexsearch/v5 v5.4.3/go.mod h1:zkPSkBmVm1yXAOCBFRb605jwLwUtI5M67pp656Ge81U=
+github.com/gethinode/mod-flexsearch/v5 v5.5.0 h1:+2mAj30y598aT8eFJrc7r2H1PMBKJmw0+ncYL/2axtY=
+github.com/gethinode/mod-flexsearch/v5 v5.5.0/go.mod h1:jRNoaa3o+5GXQJdior39om4nTsIwCzM5KMDnQnbrTcw=
 github.com/gethinode/mod-fontawesome/v6 v6.1.1 h1:k5Jy7nA+YfLZ9YqXH8hyaiw9wjAeOxNEUcnu6fynnJo=
 github.com/gethinode/mod-fontawesome/v6 v6.1.1/go.mod h1:875OBk5te+KBJmr0PdSkFcduYnsKCuHWfcaqChh9NGo=
 github.com/gethinode/mod-fontawesome/v6 v6.1.2 h1:zlxmKqYGpZeCxMMMfpZywKjuPj/XI4m8Ocea+YHoF74=
