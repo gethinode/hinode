@@ -7,3 +7,10 @@
 
 [params.docs]
   release = 'https://example.net/releases/'
+
+# The local test server listens on a random port and answers 404, and Hugo caches 404 responses
+# in the getresource file cache, which never expires by default. CI carries HUGO_CACHEDIR across
+# runs, so a run that drew a port an earlier run had already used read the stale 404 without
+# sending a request. Disabling the cache makes every build fetch.
+[caches.getresource]
+  maxAge = 0
