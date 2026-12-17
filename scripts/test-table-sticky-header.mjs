@@ -15,11 +15,36 @@ const probeCSS = `
   @media (max-width: 575px) { .fixture-sticky-header { min-width: 720px; } }
 `
 
+// mod-simple-datatables mirrors the header of an overflowing table into an aria-hidden copy that
+// keeps the table's classes. Target the source table, but measure the heading users actually see.
+const sourceTable = 'table.fixture-sticky-header:not(.datatable-sticky-mirror > table)'
+
+function installVisibleHeader (selector) {
+  window.__stickyTable = () => document.querySelector(selector)
+  window.__stickyHead = () => {
+    const table = window.__stickyTable()
+    const container = table.parentElement
+    if (!container.classList.contains('datatable-sticky-header-mirrored')) return table.tHead
+    return container.parentElement.querySelector(':scope > .datatable-sticky-mirror > table > thead')
+  }
+  // Native stickiness pins the heading cells rather than the thead box, so measure a cell.
+  window.__stickyCell = () => window.__stickyHead()?.rows[0].cells[0]
+  window.__stickyAlignment = () => {
+    const table = window.__stickyTable()
+    const heading = window.__stickyCell().getBoundingClientRect()
+    return {
+      scroll: table.parentElement.scrollLeft,
+      headingLeft: heading.left,
+      leftGap: heading.left - table.tBodies[0].rows[0].cells[0].getBoundingClientRect().left
+    }
+  }
+}
+
 async function checkHeader (page, width) {
-  const table = page.locator('table.fixture-sticky-header')
-  const head = table.locator('thead')
+  const table = page.locator(sourceTable)
   await table.locator('.datatable-sorter').first().waitFor()
-  assert.equal(await head.count(), 1)
+  assert.equal(await table.locator('thead').count(), 1)
+  await page.evaluate(installVisibleHeader, sourceTable)
 
   // Give the stock Hinode layout a second sticky row using the documented offset.
   await page.addStyleTag({ content: probeCSS })
@@ -37,55 +62,70 @@ async function checkHeader (page, width) {
   })
   await page.waitForFunction(() => {
     const nav = document.querySelector('.sticky-demo-nav').getBoundingClientRect()
-    const header = document.querySelector('.fixture-sticky-header thead').getBoundingClientRect()
-    return Math.abs(header.top - nav.bottom) <= 1
+    const header = window.__stickyCell()?.getBoundingClientRect()
+    return header && Math.abs(header.top - nav.bottom) <= 1
   }).catch(async cause => {
-    const geometry = await head.evaluate(element => ({
-      offset: getComputedStyle(element).scrollMarginTop,
-      headerTop: element.getBoundingClientRect().top,
-      navBottom: document.querySelector('.sticky-demo-nav').getBoundingClientRect().bottom
-    }))
+    const geometry = await page.evaluate(() => {
+      const header = window.__stickyHead()
+      return {
+        mode: window.__stickyTable().parentElement.className,
+        offset: header && getComputedStyle(header).scrollMarginTop,
+        headerTop: window.__stickyCell()?.getBoundingClientRect().top,
+        navBottom: document.querySelector('.sticky-demo-nav').getBoundingClientRect().bottom
+      }
+    })
     throw new Error(`header did not pin below the secondary navigation at ${width}px ${JSON.stringify(geometry)}`, { cause })
   })
 
   if (width === 390) {
-    const alignment = await table.evaluate(element => {
-      const scroller = element.parentElement
-      const heading = element.tHead.rows[0].cells[0]
-      const initialLeft = heading.getBoundingClientRect().left
-      scroller.scrollLeft = 120
-      return {
-        scroll: scroller.scrollLeft,
-        headerShift: initialLeft - heading.getBoundingClientRect().left,
-        leftGap: heading.getBoundingClientRect().left - element.tBodies[0].rows[0].cells[0].getBoundingClientRect().left
-      }
+    const mirrored = await table.evaluate(element =>
+      element.parentElement.classList.contains('datatable-sticky-header-mirrored'))
+    assert.ok(mirrored, 'the overflowing narrow table should use the mirrored sticky header')
+    const initialLeft = await page.evaluate(() => {
+      const heading = window.__stickyCell()
+      const left = heading.getBoundingClientRect().left
+      window.__stickyTable().parentElement.scrollLeft = 120
+      return left
     })
-    assert.ok(alignment.scroll >= 100, 'the narrow table must actually scroll horizontally')
-    assert.ok(Math.abs(alignment.headerShift - alignment.scroll) <= 1, 'column headings did not follow horizontal scroll')
-    assert.ok(Math.abs(alignment.leftGap) <= 1, 'heading and body cell no longer align')
+    // The mirror follows the table's horizontal scroll from a scroll event, not synchronously.
+    await page.waitForFunction(initialLeft => {
+      const { scroll, headingLeft, leftGap } = window.__stickyAlignment()
+      return scroll >= 100 && Math.abs(initialLeft - headingLeft - scroll) <= 1 && Math.abs(leftGap) <= 1
+    }, initialLeft).catch(async cause => {
+      const alignment = await page.evaluate(() => window.__stickyAlignment())
+      assert.ok(alignment.scroll >= 100, 'the narrow table must actually scroll horizontally')
+      throw new Error(`column headings did not follow horizontal scroll ${JSON.stringify({ initialLeft, ...alignment })}`, { cause })
+    })
   }
 
   const backgrounds = []
   for (const mode of ['light', 'dark']) {
     await page.locator('html').evaluate((root, theme) => { root.dataset.bsTheme = theme }, mode)
-    const colors = await head.evaluate(element => ({
-      header: getComputedStyle(element).backgroundColor,
-      body: getComputedStyle(document.body).backgroundColor
-    }))
+    const colors = await page.evaluate(() => {
+      // The mirror paints its wrapper rather than the cloned heading, so use the nearest painted box.
+      let element = window.__stickyCell()
+      let header = getComputedStyle(element).backgroundColor
+      while (header === 'rgba(0, 0, 0, 0)' && element.parentElement !== document.body) {
+        element = element.parentElement
+        header = getComputedStyle(element).backgroundColor
+      }
+      return { header, body: getComputedStyle(document.body).backgroundColor }
+    })
     assert.equal(colors.header, colors.body, `${mode} header background should match the page`)
     backgrounds.push(colors.header)
   }
   assert.notEqual(backgrounds[0], backgrounds[1], 'header background should follow the color mode')
 
   const pin = await page.locator('.sticky-demo-nav').evaluate(nav => nav.getBoundingClientRect().bottom)
-  await table.evaluate((element, offset) => {
-    const end = window.scrollY + element.getBoundingClientRect().bottom
-    const height = element.tHead.getBoundingClientRect().height
+  await page.evaluate(offset => {
+    const table = window.__stickyTable()
+    const end = window.scrollY + table.getBoundingClientRect().bottom
+    const height = window.__stickyCell().getBoundingClientRect().height
     window.scrollTo({ top: end - offset - height / 2, behavior: 'instant' })
   }, pin)
   await page.waitForFunction(offset => {
-    const table = document.querySelector('.fixture-sticky-header')
-    const header = table.tHead.getBoundingClientRect()
+    const table = window.__stickyTable()
+    const header = window.__stickyCell().getBoundingClientRect()
     return header.top < offset - 1 && Math.abs(header.bottom - table.getBoundingClientRect().bottom) <= 1
   }, pin).catch(cause => {
     throw new Error(`header did not release at the end of the table at ${width}px`, { cause })
