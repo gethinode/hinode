@@ -169,7 +169,13 @@
     }
 
     {{ if $articleType -}}
-    {{ $authors := partial "inline/structured-data/authors.html" (dict "params" $params "default" .Site.Params.schema.author "baseURL" $baseURL) -}}
+    {{ $authors := partial "inline/structured-data/authors.html" (dict "params" $params "default" .Site.Params.schema.author "publisher" .Site.Params.schema "baseURL" $baseURL) -}}
+    {{ $authorNodes := slice -}}
+    {{ range $authors -}}
+      {{ if ne (index . "@id") (print $baseURL "#/schema/organization/1") -}}
+        {{ $authorNodes = $authorNodes | append . -}}
+      {{ end -}}
+    {{ end -}}
     ,{
       "@context": "https://schema.org",
       "@graph": [
@@ -208,7 +214,7 @@
         }
       ]
     }
-    {{ with $authors -}}
+    {{ with $authorNodes -}}
     ,{
       "@context": "https://schema.org",
       "@graph": {{ . }}
@@ -238,6 +244,7 @@
      default also supplies metadata when the byline names that author explicitly. */}}
 {{ define "_partials/inline/structured-data/authors.html" -}}
   {{ $default := .default | default dict -}}
+  {{ $publisher := .publisher | default dict -}}
   {{ $byline := $default.name -}}
   {{ if isset .params "author" }}{{ $byline = .params.author }}{{ end -}}
   {{ if not (reflect.IsSlice $byline) }}{{ $byline = slice $byline }}{{ end -}}
@@ -256,7 +263,6 @@
     {{ $id := print "#/schema/author/" (sha256 $name) -}}
     {{ if eq $name $default.name -}}
       {{ $profile = $default -}}
-      {{ $id = "#/schema/person/2" -}}
     {{ end -}}
     {{ if reflect.IsMap $profiles -}}
       {{ with index $profiles $name -}}
@@ -266,6 +272,12 @@
       {{ end -}}
     {{ end -}}
     {{ $type := cond (eq $profile.type "Organization") "Organization" "Person" -}}
+    {{ if eq $name $default.name -}}
+      {{ $id = cond (eq $type "Organization") "#/schema/organization/2" "#/schema/person/2" -}}
+      {{ if and (eq $type "Organization") (eq $publisher.type "Organization") (eq $name $publisher.name) -}}
+        {{ $id = "#/schema/organization/1" -}}
+      {{ end -}}
+    {{ end -}}
     {{ $links := slice -}}
     {{ range slice $profile.twitter $profile.linkedin $profile.github -}}
       {{ with . }}{{ $links = $links | append . }}{{ end -}}
