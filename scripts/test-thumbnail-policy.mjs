@@ -224,6 +224,7 @@ for (const [environment, mount] of [['production', ''], ['schema', '/sub']]) {
       assert.equal(renderedThumbnail(thumbnailPage(output, name)), undefined)
     }
     assert.doesNotMatch(log, /Missing image/)
+    assert.doesNotMatch(log, /Using \.Params\.title.*deprecated/, 'thumbnail titles use the non-deprecated page title accessor')
   })
 }
 
