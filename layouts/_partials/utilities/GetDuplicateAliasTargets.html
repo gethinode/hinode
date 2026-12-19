@@ -1,0 +1,20 @@
+{{- $counts := newScratch -}}
+{{- range hugo.Sites -}}
+    {{- $scope := cond hugo.IsMultihost .BaseURL "" -}}
+    {{- range .Pages -}}
+        {{- range .Aliases -}}
+            {{- $target := path.Clean . -}}
+            {{- if not (in (slice ".htm" ".html") (path.Ext $target)) -}}
+                {{- $target = printf "%s/index.html" $target -}}
+            {{- end -}}
+            {{- $counts.Add (printf "%s|%s" $scope $target) 1 -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+{{- $duplicates := dict -}}
+{{- range $target, $count := $counts.Values -}}
+    {{- if gt $count 1 -}}
+        {{- $duplicates = merge $duplicates (dict $target true) -}}
+    {{- end -}}
+{{- end -}}
+{{- return $duplicates -}}
