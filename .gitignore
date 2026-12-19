@@ -6,6 +6,7 @@ prebuild-headers-prod/
 public/
 resources/
 node_modules/
+.worktrees/
 /.pnpm-store/
 
 .DS_store
