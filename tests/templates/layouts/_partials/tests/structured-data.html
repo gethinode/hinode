@@ -37,6 +37,14 @@
   (dict "name" "details on a person publisher are ignored" "publisher" "Person"
         "profiles" (dict "legalname" "Example B.V." "address" (dict "country" "NL"))
         "author" (dict) "want" (slice) "wantAuthor" (slice) "date" "2026-01-15T10:20:30Z")
+  (dict "name" "organization default author is the publisher" "profiles" (dict)
+        "author" (dict "name" "Example Publisher" "type" "Organization" "url" "/")
+        "want" (slice) "wantAuthor" (slice) "date" "2026-01-15T10:20:30Z"
+        "wantAuthorID" "https://example.org/#/schema/organization/1" "wantAuthorNodes" 1)
+  (dict "name" "organization default author is distinct from the publisher" "profiles" (dict)
+        "author" (dict "name" "Example Organization" "type" "Organization" "url" "/team/")
+        "want" (slice) "wantAuthor" (slice) "date" "2026-01-15T10:20:30Z"
+        "wantAuthorID" "https://example.org/#/schema/organization/2")
   (dict "name" "homepage without author settings" "home" true "omitAuthor" true
         "profiles" (dict) "want" (slice) "date" "2026-01-15T10:20:30Z")
 -}}
@@ -78,13 +86,28 @@
       {{- if ne (jsonify (index $publisher "address")) (jsonify $case.wantAddress) -}}
         {{- errorf "structured data %q address: want=%s got=%s" $case.name (jsonify $case.wantAddress) (jsonify (index $publisher "address")) -}}
       {{- end -}}
-      {{- $author := dict -}}
-      {{- $dates := 0 -}}
+      {{- $publisherMatches := 0 -}}
       {{- range $graph -}}
         {{- $nodes := slice . -}}
         {{- with index . "@graph" }}{{ $nodes = . }}{{ end -}}
         {{- range $nodes -}}
-          {{- if strings.HasSuffix (index . "@id" | default "") "/schema/person/2" }}{{ $author = . }}{{ end -}}
+          {{- if and (eq (index . "@type") (index $publisher "@type")) (eq .name $publisher.name) -}}
+            {{- $publisherMatches = add $publisherMatches 1 -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if ne $publisherMatches 1 -}}
+        {{- errorf "structured data %q publisher entity count: want=1 got=%d" $case.name $publisherMatches -}}
+      {{- end -}}
+      {{- $article := dict -}}
+      {{- $allNodes := slice -}}
+      {{- $dates := 0 -}}
+      {{- range $graph -}}
+        {{- $nodes := slice . -}}
+        {{- with index . "@graph" }}{{ $nodes = . }}{{ end -}}
+        {{- $allNodes = $allNodes | append $nodes -}}
+        {{- range $nodes -}}
+          {{- if eq (index . "@type") "Article" }}{{ $article = . }}{{ end -}}
           {{- range slice .datePublished .dateModified -}}
             {{- with . -}}
               {{- $dates = add $dates 1 -}}
@@ -99,8 +122,23 @@
         {{- errorf "structured data %q did not check every page/article date" $case.name -}}
       {{- end -}}
       {{- if not $case.home -}}
-        {{- if ne (jsonify $author.sameAs) (jsonify $case.wantAuthor) -}}
-          {{- errorf "structured data %q author profiles: want=%s got=%s" $case.name (jsonify $case.wantAuthor) (jsonify $author.sameAs) -}}
+        {{- $authorID := index $article.author "@id" -}}
+        {{- $wantAuthorID := $case.wantAuthorID | default "https://example.org/#/schema/person/2" -}}
+        {{- if ne $authorID $wantAuthorID -}}
+          {{- errorf "structured data %q author id: want=%s got=%s" $case.name $wantAuthorID $authorID -}}
+        {{- end -}}
+        {{- $authorNodes := slice -}}
+        {{- range $allNodes -}}
+          {{- if eq (index . "@id") $authorID }}{{ $authorNodes = $authorNodes | append . }}{{ end -}}
+        {{- end -}}
+        {{- $wantAuthorNodes := $case.wantAuthorNodes | default 1 -}}
+        {{- if ne (len $authorNodes) $wantAuthorNodes -}}
+          {{- errorf "structured data %q author node count: want=%d got=%d" $case.name $wantAuthorNodes (len $authorNodes) -}}
+        {{- end -}}
+        {{- with index $authorNodes 0 -}}
+          {{- if ne (jsonify .sameAs) (jsonify $case.wantAuthor) -}}
+            {{- errorf "structured data %q author profiles: want=%s got=%s" $case.name (jsonify $case.wantAuthor) (jsonify .sameAs) -}}
+          {{- end -}}
         {{- end -}}
       {{- end -}}
 PASS structured data: {{ $case.name }}
