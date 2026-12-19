@@ -111,6 +111,18 @@ test('a development alias and its target publish one configured critical bundle'
   }, ['--config', 'hugo.toml,development-alias.toml'])
 })
 
+test('colliding development aliases render without deferred placeholders', () => {
+  build('development', (output, log) => {
+    assert.match(log, /Duplicate target paths:[^\n]*shared[\\/]index\.html \(2\)/)
+
+    const scripts = publishedScripts(output, 'shared')
+      .filter(({ src }) => src.includes('/js/critical.bundle'))
+    assert.equal(scripts.length, 1)
+    assert.match(scripts[0].src, /^\/stage\/js\/critical\.bundle\.(?:en|fr)\.js$/)
+    assert.doesNotMatch(readFileSync(path.join(output, 'shared', 'index.html'), 'utf8'), /__hdeferred\//)
+  }, ['--config', 'hugo.toml,development-alias.toml,duplicate-alias.toml'])
+})
+
 test('multihost production publishes one copy of each critical bundle per host', () => {
   let sharedHostFilename
   build('production', output => {

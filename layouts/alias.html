@@ -8,7 +8,21 @@
     <meta charset="utf-8">
     <noscript><meta http-equiv="refresh" content="0; url={{ .Permalink }}"></noscript>
     {{ if and page site.Params.main.enableLanguageSelectionStorage }}
-      {{- if hugo.IsProduction -}}
+      {{- $hasDuplicateAlias := false -}}
+      {{- if not hugo.IsProduction -}}
+        {{- $duplicates := partialCached "utilities/GetDuplicateAliasTargets.html" dict -}}
+        {{- $scope := cond hugo.IsMultihost site.BaseURL "" -}}
+        {{- range page.Aliases -}}
+          {{- $target := path.Clean . -}}
+          {{- if not (in (slice ".htm" ".html") (path.Ext $target)) -}}
+            {{- $target = printf "%s/index.html" $target -}}
+          {{- end -}}
+          {{- if index $duplicates (printf "%s|%s" $scope $target) -}}
+            {{- $hasDuplicateAlias = true -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+      {{- if or hugo.IsProduction $hasDuplicateAlias -}}
         {{- partial "footer/scripts.html" (dict "page" page "type" "critical") -}}
       {{- else -}}
         {{- /* The target page initializes its scratch during rendering. Wait before
