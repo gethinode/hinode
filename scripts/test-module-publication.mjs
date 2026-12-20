@@ -40,4 +40,7 @@ for (const page of ['frontmatter', 'shortcode', 'repeated-a', 'repeated-b']) {
 }
 assert.doesNotMatch(active.log, /Duplicate target paths:[^\n]*probe[\\/]probe\.txt/)
 
+const shortcode = build('content-shortcode')
+assert.equal(readFileSync(path.join(shortcode.destination, 'probe', 'probe.txt'), 'utf8'), 'optional module probe\n')
+
 after(() => rmSync(scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }))
