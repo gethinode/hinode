@@ -1,0 +1,34 @@
+baseURL = 'https://example.org/'
+disableKinds = ['section', 'taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404']
+
+[params.modules.probe]
+  integration = 'optional'
+  disableTemplate = true
+[params.modules.plain]
+  integration = 'optional'
+  disableTemplate = true
+
+[[module.mounts]]
+  source = 'assets'
+  target = 'assets'
+[[module.mounts]]
+  source = 'layouts'
+  target = 'layouts'
+[[module.mounts]]
+  source = '../../layouts/_partials/footer/scripts.html'
+  target = 'layouts/_partials/footer/scripts.html'
+[[module.mounts]]
+  source = '../../layouts/_partials/templates/script.html'
+  target = 'layouts/_partials/templates/script.html'
+[[module.mounts]]
+  source = '../../layouts/_partials/utilities'
+  target = 'layouts/_partials/utilities'
+[[module.mounts]]
+  source = '../../data/structures'
+  target = 'data/structures'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/layouts'
+  target = 'layouts'
+[[module.mounts]]
+  source = '../../_vendor/github.com/gethinode/mod-utils/v6/data'
+  target = 'data'

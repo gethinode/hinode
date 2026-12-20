@@ -1,0 +1,3 @@
+{{- .Scratch.Set "modules" (partialCached "utilities/InitModules.html" .Site.Home) -}}
+{{ .Content }}
+{{ partial "footer/scripts.html" (dict "page" . "type" "optional") }}

@@ -193,6 +193,15 @@
     {{- $modules = $config.optional | intersect $page_modules  -}}
 {{- end -}}
 
+{{- if eq $args.type "optional" -}}
+    {{- range $modules -}}
+        {{- $publisher := printf "_partials/footer/publish/%s.html" . -}}
+        {{- if templates.Exists $publisher -}}
+            {{- partial (strings.TrimPrefix "_partials/" $publisher) (dict "page" $args.page) -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+
 {{- range $cat, $val := $config.categories -}}
     {{- $categories = merge $categories (dict $cat (intersect $val $modules)) -}}
 {{- end -}}
