@@ -1,0 +1,4 @@
+contentDir = 'duplicate-alias-content'
+
+[languages.fr.params.main]
+  enableLanguageSelectionStorage = true
