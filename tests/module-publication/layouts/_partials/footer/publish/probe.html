@@ -1,0 +1,5 @@
+{{- with resources.Get "probe/probe.txt" -}}
+    {{- .Publish -}}
+{{- else -}}
+    {{- errorf "probe asset missing on %s" .page.RelPermalink -}}
+{{- end -}}
