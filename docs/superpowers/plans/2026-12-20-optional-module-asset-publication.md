@@ -523,7 +523,8 @@ git commit -m "docs: explain optional module asset publication"
 **Files:**
 - Modify after releases: `hinode/go.mod`
 - Modify after releases: `hinode/go.sum`
-- Regenerate after releases: `hinode/_vendor/modules.txt` and vendored module files
+- Modify after releases when the direct selection changes: `hinode/exampleSite/go.mod` and `hinode/exampleSite/go.sum`
+- Regenerate locally after releases, intentionally untracked: `hinode/_vendor/modules.txt` and vendored module files
 - Create only outside the repositories: temporary `coordinated.go.work` and build directories
 
 **Interfaces:**
@@ -576,12 +577,12 @@ pnpm mod:vendor:force
 pnpm build && pnpm build:example
 ```
 
-Expected: builds PASS and the same absent/present asset assertions hold without the temporary workspace.
+Expected: builds PASS and the same absent/present asset assertions hold without the temporary workspace. `_vendor` is regenerated locally for these checks and remains intentionally untracked under `.gitignore`.
 
 - [ ] **Step 6: Commit the released dependency update**
 
 ```bash
-git add go.mod go.sum _vendor
+git add go.mod go.sum exampleSite/go.mod exampleSite/go.sum
 git commit -m "fix: update optional module asset publication"
 ```
 

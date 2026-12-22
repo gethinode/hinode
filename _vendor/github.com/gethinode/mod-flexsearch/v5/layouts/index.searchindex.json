@@ -1,9 +1,0 @@
-{{- /*
-    Layout for the legacy `searchindex` output format. Deprecated: the search
-    index is now always published as a per-language asset (see
-    utilities/GetSearchIndexPath.html) by assets/search-index.html, from a
-    deferred template that runs after all pages have rendered. This layout
-    remains so sites that still list the `searchindex` output format for the
-    home page keep building; it emits an empty array.
-*/ -}}
-[]

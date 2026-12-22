@@ -1,9 +1,0 @@
-# default configuration for bootstrap
-
-[modules]
-    [modules.bootstrap]
-        # bootstrap's UMD build does not self-register window.bootstrap when bundled
-        # by esbuild; expose it explicitly so Hinode's scripts pipeline registers it.
-        [[modules.bootstrap.globals]]
-            path = "js/modules/bootstrap/bootstrap.bundle.js"
-            name = "bootstrap"
