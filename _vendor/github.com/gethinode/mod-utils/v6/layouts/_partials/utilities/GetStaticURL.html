@@ -1,0 +1,27 @@
+{{ $url := .url }}
+
+{{ if not (strings.HasPrefix $url "http") }}
+    {{ $u := urls.Parse $url }}
+    {{ if not $u.Scheme }}
+        {{ $b := urls.Parse site.BaseURL }}
+        {{ $url = strings.TrimPrefix $b.Path $url }}
+    {{ else }}
+        {{ $url = (strings.TrimPrefix (strings.TrimSuffix "/" site.BaseURL) $url) }}
+    {{ end }}
+    {{ $url = path.Clean $url }}
+    {{ if not $url }}{{ $url = "/" }}{{ end }}
+
+    {{ $lang := site.Language.Lang }}
+    {{/* site.Home.RelPermalink returns the active output's permalink, so
+        during a non-HTML output render (e.g. a custom searchindex / RSS /
+        custom JSON output) it would inject that output's path here and
+        produce a nonsensical base URL. The HTML output's permalink is the
+        canonical site root and remains stable across render contexts. */}}
+    {{ $homeURL := site.Home.RelPermalink }}
+    {{ with site.Home.OutputFormats.Get "html" }}{{ $homeURL = .RelPermalink }}{{ end }}
+    {{ $base := strings.TrimSuffix (printf "%s/" $lang) $homeURL }}
+
+    {{ $url = partial "utilities/URLJoin.html" (dict "base" $base "path" $url) }}
+{{ end }}
+
+{{ return $url }}

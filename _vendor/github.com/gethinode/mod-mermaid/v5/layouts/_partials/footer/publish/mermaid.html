@@ -1,0 +1,8 @@
+{{- partial "utilities/PublishAssets.html" (dict
+    "module" "mermaid"
+    "patterns" (slice
+        "js/mermaid/mermaid.esm.min.mjs"
+        "js/mermaid/chunks/mermaid.esm.min/**"
+    )
+    "page" .page
+) -}}

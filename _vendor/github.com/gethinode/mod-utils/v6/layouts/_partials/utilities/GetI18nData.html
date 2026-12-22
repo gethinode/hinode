@@ -1,0 +1,30 @@
+{{ $path := .data }}
+{{ $page := .page }}
+
+{{/* Construct language-specific path */}}
+{{ $i18nPath := path.Clean (path.Join (path.Dir $path) (printf "%s.%s" (path.BaseName $path) $page.Language.Lang) (path.Ext $path)) }}
+{{ $file := $i18nPath }}
+
+{{/* Traverse each path segment separately */}}
+{{ $siteData := partial "utilities/GetData.html" . }}
+{{ $base := $siteData }}
+{{ $dirFile := path.Split $file }}
+{{ with $dirFile.Dir }}
+    {{ $file = $dirFile.File }}
+    {{ range split . "/" }}
+        {{ with . }}
+            {{ $base = index $base . }}
+            {{ if eq $base nil }}{{ $base = $siteData }}{{ break }}{{ end }}
+        {{ end }}
+    {{ end }}
+{{ end }}
+
+{{/* Try language-specific file first */}}
+{{ $data := index $base $file }}
+
+{{/* Use exact provided path as backup */}}
+{{ if not $data -}}
+    {{ $data = index $siteData $path }}
+{{ end }}
+
+{{ return $data }}

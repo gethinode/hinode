@@ -1,0 +1,26 @@
+- id: tablePlaceholder
+  translation: "Suche..."
+- id: tablesSearchTitle
+  translation: "Suche in der Tabelle"
+- id: tablesSearchLabel
+  translation: "Suche"
+- id: tablesSortHint
+  translation: "Zum Sortieren aktivieren"
+- id: tablesPerPage
+  translation: "Zeilen pro Seite"
+- id: tablesNoRows
+  translation: "Keine Zeilen vorhanden"
+- id: tablesNoResults
+  translation: "Kein Ergebnis für die Suchanfrage"
+- id: tablesInfo
+  translation: "Anzeige: ({start} - {end}) von {rows} Zeilen"
+- id: tablePerPageSelectAll
+  translation: "Alle"
+- id: tableFilterAll
+  translation: "Alle"
+- id: tableFilterLabel
+  translation: "Filter"
+- id: tablePerPageLabel
+  translation: "pro Seite"
+- id: tableInfoCompact
+  translation: "{start}–{end} von {rows}"

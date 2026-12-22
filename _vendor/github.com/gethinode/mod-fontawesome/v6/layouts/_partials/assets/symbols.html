@@ -1,0 +1,70 @@
+{{/* Generate deprecation warnings - always warn if old parameters present */}}
+{{- $deprecationWarnings := slice -}}
+{{- if isset site.Params.modules.fontawesome "inline" -}}
+    {{- $deprecationWarnings = $deprecationWarnings | append "Configuration parameter 'inline' is deprecated in Hinode v2.0.0, remove it and use 'mode' instead" -}}
+{{- end -}}
+{{- if isset site.Params.modules.fontawesome "embed" -}}
+    {{- $deprecationWarnings = $deprecationWarnings | append "Configuration parameter 'embed' is deprecated in Hinode v2.0.0, remove it and use 'mode' instead" -}}
+{{- end -}}
+
+{{/* Output deprecation warnings - use warnf for visibility in terminal */}}
+{{- if $deprecationWarnings -}}
+    {{- range $deprecationWarnings -}}
+        {{- warnf "[mod-fontawesome] %s" . -}}
+    {{- end -}}
+{{- end -}}
+
+{{/* Determine mode from config, with fallback to legacy inline/embed parameters */}}
+{{- $globalMode := cond site.Params.env_bookshop_live "webfonts" site.Params.modules.fontawesome.mode -}}
+{{- if not $globalMode -}}
+    {{/* Fallback to legacy inline/embed if mode not set in config */}}
+    {{- $inline := default true site.Params.modules.fontawesome.inline -}}
+    {{- $embed := default true site.Params.modules.fontawesome.embed -}}
+
+    {{/* Determine mode from legacy parameters */}}
+    {{- if $inline -}}
+        {{- if $embed -}}
+            {{- $globalMode = "symbols" -}}
+        {{- else -}}
+            {{- $globalMode = "svg" -}}
+        {{- end -}}
+    {{- else -}}
+        {{- $globalMode = "webfonts" -}}
+    {{- end -}}
+{{- else -}}
+    {{/* Validate mode parameter - must be one of: symbols, svg, webfonts */}}
+    {{- $validModes := slice "symbols" "svg" "webfonts" -}}
+    {{- if not (in $validModes $globalMode) -}}
+        {{- warnf "[mod-fontawesome] Invalid mode '%s'. Valid values are: symbols, svg, webfonts. Defaulting to 'symbols'." $globalMode -}}
+        {{- $globalMode = "symbols" -}}
+    {{- end -}}
+{{- end -}}
+
+{{/* Webfont files are assets; publish them only when icons render as webfonts. */}}
+{{- if eq $globalMode "webfonts" -}}
+    {{- partialCached "assets/webfonts.html" . -}}
+{{- end -}}
+
+{{- if eq $globalMode "symbols" -}}
+    {{- if and site.Params.modules.fontawesome.debug -}}
+        {{- printf "<!-- SVG symbol map -->" | safeHTML }}
+    {{ end -}}
+
+    {{/* Force content materialization before reading the icon registry, so icons used only
+         within the page's own content are registered even when the layout itself never
+         touched .Content. Cheap: .Content is computed at most once per page and cached. */}}
+    {{- $_ := .Content -}}
+
+    {{/* Read the union of the legacy Scratch key and the render-once Store key ("hinode-icons",
+         written by assets/icon.html when handed an explicit page argument); both registries
+         hold identical symbol entries during the transition and are uniq-ed below. */}}
+    {{- $icons := slice -}}
+    {{- with .Scratch.Get "icons" -}}{{- $icons = $icons | append . -}}{{- end -}}
+    {{- with .Store.Get "hinode-icons" -}}{{- $icons = $icons | append . -}}{{- end -}}
+
+    {{/* Icons register in first-use order, which races across pages when the first use
+         sits inside a cached partial; sort so identical icon sets emit identical bytes. */}}
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" display="none">
+        {{ delimit (sort ($icons | uniq)) "\n" | safeHTML }}
+    </svg>
+{{ end }}

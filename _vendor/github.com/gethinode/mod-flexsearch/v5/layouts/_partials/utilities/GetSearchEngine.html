@@ -1,0 +1,55 @@
+{{- /*
+    Returns the search engine in effect for the current site: "flexsearch" or
+    "hugo". The engine is requested with params.modules.flexsearch.engine
+    (default "flexsearch").
+
+    "hugo" selects Hugo's native search (experimental, Hugo v0.172.0 and
+    later): Hugo builds a chunked index under the site's search path and
+    publishes a client script (Site.SearchClient) that queries it in the
+    browser. The engine is only granted when both conditions hold:
+
+    - the running Hugo is v0.172.0 or later, since Site.SearchClient does not
+      exist before that release;
+    - the site enables native search with `[search] enable = true`, since
+      Site.SearchClient returns nothing while search is disabled. The module
+      does not enable it on the site's behalf: Hugo then indexes every page,
+      section and home page, which is the site's decision to make.
+
+    When "hugo" is requested and either condition fails, the partial falls
+    back to "flexsearch" and logs a suppressible warning (id
+    warn-flexsearch-engine), so a site keeps a working search. An unknown
+    engine name falls back the same way.
+
+    Site.SearchClient is only referenced inside the version guard: Go templates
+    resolve methods when they execute, not when they parse, so older Hugo
+    versions never evaluate it. (hugo.Version.Compare returns > 0 when the
+    running version is older than its argument.)
+
+    Context: none required; reads the `site` global. The result is the same for
+    every page of a language, so callers may cache it per language.
+*/ -}}
+{{- $requested := lower (string (site.Params.modules.flexsearch.engine | default "flexsearch")) -}}
+{{- $engine := "flexsearch" -}}
+{{- $reason := "" -}}
+{{- if eq $requested "hugo" -}}
+    {{- if gt (hugo.Version.Compare "0.172.0") 0 -}}
+        {{- $reason = printf "Hugo's native search requires Hugo v0.172.0 or later; this build runs v%s" hugo.Version -}}
+    {{- else -}}
+        {{- with site.SearchClient -}}
+            {{- $engine = "hugo" -}}
+        {{- else -}}
+            {{- $reason = "Hugo's native search is disabled; add `[search] enable = true` to the site configuration" -}}
+        {{- end -}}
+    {{- end -}}
+{{- else if ne $requested "flexsearch" -}}
+    {{- $reason = printf "unknown search engine %q; supported engines are \"flexsearch\" and \"hugo\"" $requested -}}
+{{- end -}}
+{{- with $reason -}}
+    {{- partial "utilities/LogWarn.html" (dict
+        "partial" "utilities/GetSearchEngine.html"
+        "warnid"  "warn-flexsearch-engine"
+        "msg"     "Falling back to the flexsearch engine"
+        "details" (slice .)
+    ) -}}
+{{- end -}}
+{{- return $engine -}}

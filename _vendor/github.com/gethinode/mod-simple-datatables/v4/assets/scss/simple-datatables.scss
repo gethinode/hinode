@@ -1,0 +1,247 @@
+// Import the simple-datatables stylesheet, mounted from `dist` by config.toml
+@import "modules/simple-datatables/simple-datatables";
+
+// Keeps the per-page select on one line with its "entries per page" text. The select carries
+// Bootstrap's `form-select`, which is a full-width block, so on its own it pushes the text inside the
+// same `<label>` onto a line below. The rule lives here rather than as utility classes on the
+// select: those only ever appear in this module's JavaScript, so a site's PurgeCSS pass - which
+// reads the classes from `hugo_stats.json` - would drop them, whereas Hinode's purge safelist keeps
+// every selector that mentions `datatable`.
+.datatable-dropdown .form-select {
+    display: inline-block;
+    width: auto;
+}
+
+
+// Keep controls in document order and let them reflow independently of the table's scroll area.
+.datatable-top,
+.datatable-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+
+    &::after { display: none; }
+    &:empty { display: none; }
+
+    > div,
+    > nav { float: none; }
+}
+
+.datatable-search {
+    min-width: 0;
+
+    label { display: block; }
+    input { max-width: 100%; }
+}
+
+.datatable-dropdown label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    white-space: nowrap;
+}
+
+.datatable-pagination .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem;
+    margin: 0;
+}
+
+.datatable-pagination .page-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+}
+
+.datatable-list {
+    .datatable-top {
+        padding: 0 0 1rem;
+    }
+
+    .datatable-search,
+    .datatable-search input { width: 100%; }
+
+    .datatable-bottom {
+        container: datatable-footer / inline-size;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        padding: 1rem 0 0;
+
+        &:empty { display: none; }
+
+        // Applied when the actual controls cannot fit around a centered count.
+        &.datatable-footer-stacked {
+            grid-template-columns: minmax(0, 1fr) auto;
+
+            .datatable-info {
+                justify-self: end;
+                text-align: end;
+            }
+
+            .datatable-pagination {
+                grid-column: 1 / -1;
+                justify-self: center;
+
+                .pagination { justify-content: center; }
+            }
+        }
+    }
+
+    .datatable-dropdown {
+        grid-column: 1;
+        justify-self: start;
+    }
+
+    .datatable-info {
+        grid-column: 2;
+        margin: 0;
+        font: inherit;
+        color: inherit;
+        white-space: nowrap;
+        text-align: center;
+    }
+
+    .datatable-pagination {
+        grid-column: 3;
+        justify-self: end;
+        min-width: max-content;
+        margin-inline: 0;
+
+        .datatable-hidden { display: none; }
+
+        .pagination {
+            width: max-content;
+            flex-wrap: nowrap;
+            justify-content: flex-end;
+        }
+    }
+}
+
+@media (max-width: 575.98px) {
+    .datatable-top > .search-data-table,
+    .datatable-top > .datatable-search {
+        width: 100%;
+
+        input { width: 100%; }
+    }
+
+    .datatable-list {
+        .datatable-bottom {
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0.75rem;
+        }
+
+        .datatable-info {
+            justify-self: end;
+            text-align: end;
+        }
+
+        .datatable-pagination {
+            grid-column: 1 / -1;
+            justify-self: center;
+
+            .pagination { justify-content: center; }
+        }
+
+        .datatable-ellipsis { display: none; }
+    }
+}
+
+// A narrow desktop column needs the same compact pager as a small viewport.
+// Keep first/last page links and touch targets; omit decorative and hidden slots.
+@container datatable-footer (max-width: 360px) {
+    .datatable-list .datatable-pagination {
+        .datatable-ellipsis { display: none; }
+    }
+}
+.datatable-sticky-mirror {
+    display: none;
+}
+
+@media screen {
+    .datatable-sticky-header > table > thead {
+        position: relative;
+        z-index: 1;
+        background-color: var(--bs-body-bg, Canvas);
+        // Resolve lengths such as rem and calc() before JavaScript reads the offset.
+        scroll-margin-top: var(--datatable-sticky-offset, var(--navbar-offset, 0px));
+        transform: translateY(var(--datatable-sticky-translation, 0px));
+    }
+
+    .datatable-sticky-header.datatable-sticky-header-native {
+        overflow: visible;
+    }
+
+    .datatable-sticky-header-timeline > table > thead,
+    .datatable-sticky-header-native > table > thead,
+    .datatable-sticky-header-mirrored > table > thead {
+        transform: none;
+    }
+
+    .datatable-sticky-frame {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .datatable-sticky-frame > * {
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
+
+    .datatable-sticky-mirror {
+        display: block;
+        position: sticky;
+        top: var(--datatable-sticky-offset, var(--navbar-offset, 0px));
+        z-index: 1;
+        align-self: start;
+        overflow: auto hidden;
+        scrollbar-width: none;
+        background-color: var(--bs-body-bg, Canvas);
+    }
+
+    .datatable-sticky-mirror > table {
+        table-layout: fixed;
+        margin-bottom: 0;
+    }
+
+    .datatable-sticky-mirror-focused {
+        outline: auto;
+        outline-offset: -2px;
+    }
+
+    .datatable-sticky-header-mirrored > table > thead :focus-visible {
+        scroll-margin-top: var(--datatable-sticky-offset, var(--navbar-offset, 0px));
+    }
+
+    .datatable-sticky-header-timeline > table > thead > tr > *,
+    .datatable-sticky-header-native > table > thead > tr > * {
+        z-index: 1;
+        background-color: var(--bs-body-bg, Canvas);
+        background-image: linear-gradient(var(--bs-table-bg, transparent), var(--bs-table-bg, transparent));
+    }
+
+    .datatable-sticky-header-native > table > thead > tr > * {
+        position: sticky;
+        top: var(--datatable-sticky-offset, var(--navbar-offset, 0px));
+    }
+
+    // Keep the table-header group in place while the browser moves and paints its cells.
+    .datatable-sticky-header-timeline > table > thead > tr > * {
+        position: relative;
+        // Keep the name unique when stylesheets are minified independently.
+        animation: "datatable-sticky-scroll" auto linear both;
+        animation-timeline: scroll(root block);
+        animation-range: var(--datatable-sticky-start) calc(var(--datatable-sticky-start) + var(--datatable-sticky-travel));
+    }
+
+    @keyframes "datatable-sticky-scroll" {
+        from { transform: translateY(0); }
+        to { transform: translateY(var(--datatable-sticky-travel)); }
+    }
+}

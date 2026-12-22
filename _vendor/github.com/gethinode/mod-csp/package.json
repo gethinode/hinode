@@ -1,0 +1,77 @@
+{
+  "name": "@gethinode/mod-csp",
+  "version": "0.0.0-semantically-released",
+  "description": "A Hugo module to generate Content Security Policies for your Hinode site (work in progress)",
+  "keywords": [
+    "hugo",
+    "module"
+  ],
+  "main": "index.js",
+  "packageManager": "pnpm@11.8.0+sha512.c1f5e7c4cb241c8f174b743851d82f42b802324afc8b0f116b96adb15aa06664948dde36960a3ba1079ba5b4b29dd0140135b94b5b5f5263592249d68e555f26",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "prestart": "pnpm clean && pnpm mod:vendor",
+    "start": "hugo server -s exampleSite --bind=0.0.0.0 --disableFastRender --printI18nWarnings",
+    "prebuild": "pnpm clean && pnpm mod:vendor",
+    "build": "hugo --gc",
+    "build:example": "hugo --gc --minify -s exampleSite -d ../prebuild",
+    "clean": "rimraf exampleSite/public exampleSite/resources",
+    "mod:clean": "hugo mod clean",
+    "mod:update": "rimraf _vendor && hugo mod get -u ./... && hugo mod get -u && pnpm mod:vendor && pnpm mod:tidy",
+    "mod:tidy": "hugo mod tidy",
+    "mod:vendor": "rimraf _vendor && hugo mod vendor",
+    "postinstall": "echo TODO: add postinstall instructions",
+    "test": "pnpm build:example && node --test scripts/test-csp-ports.mjs",
+    "upgrade": "pnpm dlx npm-check-updates -u && pnpm mod:update",
+    "prepare": "node .husky/install.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gethinode/mod-csp.git"
+  },
+  "author": "Mark Dumay",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/gethinode/hinode/issues"
+  },
+  "homepage": "https://gethinode.com",
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/git": "^11.0.1",
+    "cpy-cli": "^7.0.0",
+    "hugo-extended": "0.170.0",
+    "husky": "^9.1.7",
+    "rimraf": "^6.1.4",
+    "semantic-release": "^26.0.1"
+  },
+  "release": {
+    "branches": "main",
+    "plugins": [
+      "@semantic-release/commit-analyzer",
+      "@semantic-release/release-notes-generator",
+      "@semantic-release/github",
+      [
+        "@semantic-release/exec",
+        {
+          "prepare": "pnpm install --frozen-lockfile"
+        }
+      ],
+      [
+        "@semantic-release/git",
+        {
+          "assets": [
+            "dist",
+            "package.json",
+            "pnpm-lock.yaml"
+          ],
+          "message": "chore(release): ${nextRelease.version} [skip ci]\n\n${nextRelease.notes}"
+        }
+      ]
+    ]
+  }
+}

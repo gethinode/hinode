@@ -1,0 +1,147 @@
+{{/* Determine mode from config, with fallback to legacy inline/embed parameters */}}
+{{- $globalMode := cond site.Params.env_bookshop_live "webfonts" site.Params.modules.fontawesome.mode -}}
+{{- if not $globalMode -}}
+    {{/* Fallback to legacy inline/embed if mode not set in config */}}
+    {{- $inline := default true site.Params.modules.fontawesome.inline -}}
+    {{- $embed := default true site.Params.modules.fontawesome.embed -}}
+    {{- if not $inline -}}
+        {{- $globalMode = "webfonts" -}}
+    {{- else if not $embed -}}
+        {{- $globalMode = "svg" -}}
+    {{- else -}}
+        {{- $globalMode = "symbols" -}}
+    {{- end -}}
+{{- else -}}
+    {{- $globalMode = default "symbols" $globalMode -}}
+{{- end -}}
+
+{{/* Validate transpiler compatibility - FontAwesome v7 SVG/symbols SCSS uses @use which requires DartSass */}}
+{{- $transpiler := "dartsass" -}}
+{{- if and (reflect.IsMap site.Params.main) (reflect.IsMap site.Params.main.build) }}
+    {{- $transpiler = site.Params.main.build.transpiler -}}
+{{- end -}}
+{{- if ne $transpiler "dartsass" -}}
+    {{- errorf "scss [fontawesome.scss] - FontAwesome v7 requires DartSass; set 'main.build.transpiler = \"dartsass\"' in params.toml (current: %q)" $transpiler -}}
+{{- end -}}
+
+// Load FontAwesome core utilities (sizing, animations, stacked, etc.)
+// This provides fa-2x, fa-3x, fa-spin, fa-rotate-90, etc.
+@import "modules/fontawesome/fontawesome";
+
+{{ if eq $globalMode "webfonts" }}
+// Webfont mode - load font family CSS with @font-face rules for webfonts
+@import "modules/fontawesome/solid";
+@import "modules/fontawesome/regular";
+@import "modules/fontawesome/brands";
+{{ end }}
+
+// SVG icon styles - needed for all modes (symbols, svg, and webfont for custom SVGs)
+.svg-inline--fa,
+svg.svg-inline--fa {
+  overflow: visible;
+  height: 1em;
+  // Honour the width custom property. FontAwesome v7 no longer sets a width on
+  // the width utilities themselves: `.fa-fw` sets `--fa-width: 1.25em`, and the
+  // webfont rule reads it as `width: var(--fa-width, 1.25em)`. Reading it here
+  // too is what makes `fa-fw`, `fa-width-fixed` and `fa-width-auto` mean
+  // anything on an inline SVG — without it the class is accepted and ignored.
+  //
+  // `auto` stays the fallback, so an icon that sets no property renders exactly
+  // as before. Only the three utilities set it, and each sets it on the icon
+  // itself rather than an ancestor, so nothing inherits a width by accident.
+  width: var(--fa-width, auto);
+  // Default vertical alignment for SVG icons
+  vertical-align: -0.125em;
+}
+
+// Size-specific vertical alignment overrides (from FontAwesome SVG+JS)
+.svg-inline--fa.fa-2xs {
+  vertical-align: 0.1em;
+}
+.svg-inline--fa.fa-xs {
+  vertical-align: 0em;
+}
+.svg-inline--fa.fa-sm {
+  vertical-align: -0.0714285714em;
+}
+.svg-inline--fa.fa-lg {
+  vertical-align: -0.2em;
+}
+.svg-inline--fa.fa-xl {
+  vertical-align: -0.25em;
+}
+.svg-inline--fa.fa-2xl {
+  vertical-align: -0.3125em;
+}
+
+{{ if ne $globalMode "webfonts" }}
+// SVG modes - additional rules for SVG symbol and use elements
+
+// Allow symbols and use elements to render outside viewBox
+svg symbol,
+svg use {
+  overflow: visible;
+}
+
+// SVG stacking support (replicate FA's webfont stacking for SVG mode)
+.fa-stack {
+  display: inline-block;
+  height: 2em;
+  line-height: 2em;
+  position: relative;
+  vertical-align: middle;
+  width: 2.5em;
+
+  .svg-inline--fa {
+    position: absolute !important;
+    // Override FA core's inset: 0 to prevent stretching
+    top: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+
+    &.fa-stack-1x {
+      // 1x icon: 1em height, auto width maintains aspect ratio
+      height: 1em !important;
+      width: auto !important;
+      font-size: 1em !important;
+    }
+
+    &.fa-stack-2x {
+      // 2x icon: 2em height, auto width maintains aspect ratio
+      height: 2em !important;
+      width: auto !important;
+      font-size: 1em !important;
+    }
+  }
+}
+{{ end }}
+
+// FontAwesome fluid icon wrapper
+.fa-wrapper {
+    container-type: inline-size;
+    container-name: wrapper;
+}
+
+// Fallback size
+.fa-fluid {
+    font-size: 5rem;
+}
+
+// Container query scaling - SVG elements always need width/height
+@container wrapper (min-width: 0) {
+    // SVG elements need width/height regardless of mode
+    .fa-wrapper > svg {
+        width: 100cqi;
+        height: 100cqi;
+        // Ensure SVG scales properly
+        max-width: 100%;
+        max-height: 100%;
+    }
+
+    // Webfont mode - font icons respond to font-size
+    .fa-wrapper > i {
+        font-size: 100cqi;
+    }
+}

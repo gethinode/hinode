@@ -1,0 +1,68 @@
+[outputFormats]
+  [outputFormats.searchindex]
+    mediaType = "application/json"
+    baseName = "flexsearch-index"
+    isPlainText = true
+    notAlternative = true
+    permalinkable = true
+
+[outputs]
+  home = ["searchindex"]
+
+[module]
+  [module.hugoVersion]
+    extended = true
+    min = "0.146.0"
+    max = ""
+  [[module.imports]]
+    path = "github.com/gethinode/mod-utils/v6"
+  [[module.imports]]
+    path = "github.com/nextapps-de/flexsearch"
+  [[module.imports.mounts]]
+    source = "dist/flexsearch.bundle.module.min.mjs"
+    target = "assets/js/flexsearch/flexsearch.bundle.module.min.mjs"
+  [[module.mounts]]
+    source = "assets"
+    target = "assets"
+  [[module.mounts]]
+    source = "content"
+    target = "content"
+  [[module.mounts]]
+    source = "i18n"
+    target = "i18n"
+  [[module.mounts]]
+    source = "layouts"
+    target = "layouts"
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+
+[params.icons]
+    search = "fas magnifying-glass"
+
+[params.navigation.search]
+    enabled = true
+    modal = true
+
+[params.modules.flexsearch]
+    integration = "core"
+    # "flexsearch" (default) or "hugo" for Hugo's native search (experimental,
+    # Hugo v0.172.0+ with `[search] enable = true`); see GetSearchEngine.html.
+    # Native search does not use GetSearchDocs.html: exclude pages selected by
+    # searchExclude or robots "noindex"/"none" with [[search.excludes]] paths.
+    engine = "flexsearch"
+    # With the "hugo" engine: a facet of the site's [search] configuration, or a
+    # list of them, such as ["id", "search_pins"]. A query that equals one of a
+    # facet's values lists the page carrying it first.
+    exactFacet = []
+    canonifyURLs = false
+    frontmatter = false
+    filter = ""
+    summaryOnly = false
+    lazyLoad = false
+    localize = true
+    # FlexSearch's Node-guarded worker_threads import must be left as an esbuild
+    # external (it never executes in browsers).
+    externals = ["worker_threads"]
+  [params.modules.flexsearch.csp]
+    connect-src = ["'self'"]

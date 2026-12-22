@@ -1,0 +1,11 @@
+# Search
+- id: ui_search
+  translation: "Durchsuche diese Seite"
+- id: ui_no_results
+  translation: "Keine Ergebnisse für"
+- id: close
+  translation: "Schließen"
+- id: ui_search_loading
+  translation: "Suchindex wird geladen…"
+- id: ui_search_unavailable
+  translation: "Die Suche ist derzeit nicht verfügbar"

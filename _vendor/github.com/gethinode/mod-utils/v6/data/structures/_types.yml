@@ -1,0 +1,136 @@
+types:
+  background:
+    backdrop:
+    color:
+    subtle:
+    class:
+  card:
+    color:
+    subtle:
+    class:
+  heading:
+    preheading:
+    title:
+    content:
+    align:
+    arrangement:
+    # no inherited default: consuming partials supply their own width fallback
+    # (hero derives 8, section-title spans the full column) as in v5
+    width: { default: }
+    size:
+  illustration:
+    image:
+    # no inherited default: hero-image centers by default and only applies
+    # md justification when explicitly set, as in v5
+    justify: { default: }
+    caption:
+    caption-url:
+    icon:
+    ratio:
+    class:
+    anchor:
+    mode:
+    # no inherited default: the global width default (8) is meant for text
+    # columns and shrinks images; partials fall back to a full column as in v5
+    width: { default: }
+    image-overlay:
+    hook:
+  instructions:
+    - title:
+      description:
+  locations:
+    - title:
+      address:
+      phone:
+      image:
+      mode:
+      anchor:
+      instructions:
+  cta:
+    title:
+    url:
+    label:
+  input:
+    section:
+    nested:
+    keywords:
+    categories:
+    tags:
+    reverse:
+    sort:
+  items:
+    - title:
+      description:
+      href:
+      level:
+  basic-elements:
+    - &basic-element
+      title:
+      icon:
+      image:
+      mode:
+      content:
+      link:
+      label:
+      url:
+  elements:
+    - <<: *basic-element
+      subtitle:
+      highlight:
+  links:
+    - title:
+      url:
+      download:
+      icon:
+      force:
+      # no inherited defaults of their own: cue and tab are declared optional
+      # without a default in _arguments.yml, so an absent value stays absent and
+      # the consuming partial applies main.externalLinks.cue / .tab
+      cue:
+      tab:
+      # no inherited defaults: downstream partials layer their own (download.yml
+      # sets outline/order; section context supplies order) as in v5
+      order: { default: }
+      outline: { default: }
+  messages:
+    - title:
+      icon:
+      content:
+      link:
+      label:
+  more:
+    title:
+    link:
+    link-type:
+    icon:
+  options:
+    max:
+    min:
+    values:
+  styles:
+    - ratio:
+      # no inherited defaults: per-style overrides fall back to the card-group
+      # context values (inline/style.html) as in v5
+      orientation: { default: }
+      portrait: { default: }
+      width: { default: }
+  video:
+    provider:
+    account:
+    id:
+    media-id:
+    autoplay:
+    query-args:
+    color:
+  testimonials:
+    - logo:
+      content:
+      client:
+      link:
+      icon:
+  client:
+    contact:
+    role:
+    image:
+    mode:
+    url:

@@ -1,0 +1,11 @@
+{{- /*
+    Parse an absolute HTTP(S) resource URL. Local references bypass parsing
+    so Hugo can continue resolving literal paths and asset glob patterns.
+*/ -}}
+{{- $result := "" -}}
+{{- if findRE `(?i)^https?://` . 1 -}}
+    {{- with (try (urls.Parse .)).Value -}}
+        {{- if .Hostname -}}{{- $result = . -}}{{- end -}}
+    {{- end -}}
+{{- end -}}
+{{- return $result -}}

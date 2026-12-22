@@ -1,0 +1,11 @@
+{{- $module := .module -}}
+{{- $pageURL := .page.RelPermalink -}}
+{{- range $pattern := .patterns -}}
+    {{- $matches := resources.Match $pattern -}}
+    {{- if eq (len $matches) 0 -}}
+        {{- errorf "Cannot publish assets for module %q on page %q: pattern %q matched no resources" $module $pageURL $pattern -}}
+    {{- end -}}
+    {{- range $matches -}}
+        {{- .Publish -}}
+    {{- end -}}
+{{- end -}}

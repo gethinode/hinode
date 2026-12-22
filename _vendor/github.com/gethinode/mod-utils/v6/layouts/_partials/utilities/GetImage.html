@@ -1,0 +1,102 @@
+<!-- 
+    Retrieve a local or remote resource compatible with Hugo's image processing. Absolute HTTP(S) URLs with a host
+    are fetched and their image paths are rewritten under '/img'. Local images use the existing page and global
+    resource paths. The partial returns no image if the resource cannot be found or processed. The following
+    arguments:
+    "url"           Required path or url of the image, e.g. "img/example.jpg" or "https://example.com/img.jpg"
+    "page"          Optional page context, used to retrieve an image from page resources.
+-->
+
+{{ $url := .url -}}
+{{ $page := .page -}}
+{{ $mirror := false }}
+
+{{ $supportedMediaTypes := slice "image/png" "image/jpeg" "image/gif" "image/tiff" "image/bmp" "image/webp" -}}
+{{ $remote := partial "utilities/ParseRemoteResourceURL.html" $url }}
+{{- $img := partial "utilities/GetResource.html" (dict "url" $url "page" $page) -}}
+
+{{ with $img -}}
+    {{ if in $supportedMediaTypes (string $img.MediaType) -}}
+        <!-- Rewrite the path of remote images to avoid storing processed files in the site's root -->
+        <!-- Add a file extension based on the media type if needed to avoid Hugo processing errors -->
+        {{ if $remote -}}
+            {{ $path := $remote.Path }}
+            {{ $filename := index (last 1 (split (delimit (split $path "/") "," "") ",")) 0 -}}
+            {{ if not (path.Ext $filename) -}}
+                {{ $extension := string $img.MediaType.SubType -}}
+                {{ $filename = printf "%s.%s" $filename $extension -}}
+            {{ end -}}
+            {{ $img = $img.Content | resources.FromString (printf "/img/%s" $filename) -}}
+        {{ end -}}
+
+        <!-- 
+            Rotate the image if needed based on EXIF orientation. EXIF defines the following values:
+            (source: https://sirv.com/help/articles/rotate-photos-to-be-upright/#EXIF_orientation_values)
+            1 = 0 degrees: the correct orientation, no adjustment is required.
+            2 = 0 degrees, mirrored: image has been flipped back-to-front.
+            3 = 180 degrees: image is upside down.
+            4 = 180 degrees, mirrored: image has been flipped back-to-front and is upside down.
+            5 = 90 degrees: image has been flipped back-to-front and is on its side.
+            6 = 90 degrees, mirrored: image is on its side.
+            7 = 270 degrees: image has been flipped back-to-front and is on its far side.
+            8 = 270 degrees, mirrored: image is on its far side.
+        -->
+        <!--
+            Hugo v0.155.0 deprecated Image.Exif; Image.Meta reports the orientation as
+            Meta.Orientation. Hugo's docs give Meta as new in v0.155.3, the release the guard
+            uses, though v0.155.0 already has it. The guard keeps Exif for older Hugo, including
+            the v0.147.6 renderer that Bookshop uses for CloudCannon live editing. Use if/else,
+            not cond: cond evaluates both arguments. Without orientation data, $orientation
+            matches none of the values below, so the image is neither rotated nor mirrored.
+        -->
+        {{ $orientation := 0 }}
+        {{ if le (hugo.Version.Compare "0.155.3") 0 }}
+            {{ with $img.Meta }}{{ $orientation = .Orientation }}{{ end }}
+        {{ else }}
+            {{ with $img.Exif }}{{ $orientation = .Tags.Orientation }}{{ end }}
+        {{ end }}
+
+        {{ $filter := "" }}
+        {{ if or (eq $orientation 3) (eq $orientation 4) }}
+            {{ $filter = images.Process "r180" }}
+        {{ else if or (eq $orientation 5) (eq $orientation 6) }}
+            {{ $filter = images.Process "r270" }}
+        {{ else if or (eq $orientation 7) (eq $orientation 8) }}
+            {{ $filter = images.Process "r90" }}
+        {{ end }}
+        {{ with $filter }}{{ $img = $img.Filter . }}{{ end }}
+
+        {{- $isMirrored := slice 2 4 5 7 -}}
+        {{- if (in $isMirrored $orientation) }}{{ $mirror = true }}{{ end -}}
+    {{ else -}}
+        {{- partial "utilities/LogWarn.html" (dict 
+            "partial" "utilities/GetImage.html" 
+            "warnid"  "warn-unsupported-image"
+            "msg"     "Unsupported image"
+            "details" (printf "Unsupported image type %q for resource %q" $img.MediaType $url)
+            "file"    $page.File
+        ) -}}
+        {{ $img = "" -}}
+    {{ end -}}
+{{ else -}}
+    <!--
+        A missing image is a warning by default, because referencing one supplied
+        outside the build — a CDN path, an asset added at deploy time — is
+        legitimate. Sites that would rather not publish a dead <img> at all set
+        params.debugging.failOnMissingImage to turn it into a build failure.
+
+        Local sources only. A remote image is never expected on disk, and its
+        absence here can just as easily mean the host was briefly unreachable —
+        escalating that would make the build depend on a third party being up.
+    -->
+    {{- $strict := and (site.Params.debugging.failOnMissingImage | default false) (not $remote) -}}
+    {{- partial (cond $strict "utilities/LogErr.html" "utilities/LogWarn.html") (dict
+        "partial" "utilities/GetImage.html"
+        "warnid"  "warn-missing-image"
+        "msg"     "Missing image"
+        "details" (printf "Cannot find image resource %q" $url)
+        "file"    $page.File
+    ) -}}
+{{ end -}}
+
+{{ return (dict "resource" $img "mirror" $mirror) -}}

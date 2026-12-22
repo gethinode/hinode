@@ -1,0 +1,26 @@
+- id: tablePlaceholder
+  translation: "Search..."
+- id: tablesSearchTitle
+  translation: "Search within table"
+- id: tablesSearchLabel
+  translation: "Search"
+- id: tablesSortHint
+  translation: "Activate to sort"
+- id: tablesPerPage
+  translation: "entries per page"
+- id: tablesNoRows
+  translation: "No entries found"
+- id: tablesNoResults
+  translation: "No results match your search query"
+- id: tablesInfo
+  translation: "Showing {start} to {end} of {rows} entries"
+- id: tablePerPageSelectAll
+  translation: "All"
+- id: tableFilterAll
+  translation: "All"
+- id: tableFilterLabel
+  translation: "Filter"
+- id: tablePerPageLabel
+  translation: "per page"
+- id: tableInfoCompact
+  translation: "{start}–{end} of {rows}"

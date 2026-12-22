@@ -1,0 +1,85 @@
+{{/* 
+    Copyright © 2024 - 2025 The Hinode Team / Mark Dumay. All rights reserved.
+    Use of this source code is governed by The MIT License (MIT) that can be found in the LICENSE file.
+    Visit gethinode.com/license for more details.
+*/}}
+
+{{ $error := false }}
+
+{{/*
+    Validate and initialize arguments. This shortcode is a user-facing content entry point, so it
+    validates non-strict (warnings-first rollout for site-authored inputs).
+*/}}
+{{ $result := partial "utilities/Args.html" (dict "structure" "animation" "args" .Params "named" .IsNamedParams "group" "shortcode" "strict" false) }}
+{{ $args := $result.args }}
+{{ if or $result.err $result.warnmsg }}
+    {{ partial (cond $result.err "utilities/LogErr.html" "utilities/LogWarn.html") (dict
+        "partial"  "shortcodes/animation.html"
+        "warnid"   "warn-invalid-arguments"
+        "msg"      "Invalid arguments"
+        "details"  ($result.errmsg | append $result.warnmsg)
+        "file"     .Page.File
+        "position" .Position
+    )}}
+    {{ $error = $result.err }}
+{{ end }}
+
+{{/* Initialize arguments and default values */}}
+{{- $id := or $args.id (partial "utilities/UniqueID.html" (dict "prefix" "lottie-animation")) -}}
+{{- $modes := site.Params.main.modes | default (slice "light" "dark") -}}
+{{- $data := or $args.animationData $args.data -}}
+{{- if not $data -}}
+    {{ partial "utilities/LogErr.html" (dict 
+        "partial"  "shortcodes/animation.html" 
+        "msg"      "Invalid arguments"
+        "details"  (slice "Missing argument 'animation-data'")
+        "file"     .Page.File
+        "position" .Position
+    )}}
+    {{- $error = true -}}
+{{- end -}}
+
+{{- if and $data $args.mode }}
+    {{- $ext := path.Ext $data -}}
+    {{- $base := strings.TrimSuffix $ext $data -}}
+    {{- range $suffix := $modes -}}
+        {{- $base = strings.TrimSuffix (printf "-%s" $suffix) $base -}}
+    {{- end }}
+    {{- range $suffix := $modes -}}
+        {{- $path := (printf "%s-%s%s" $base $suffix $ext) -}}
+        {{- if not (fileExists (path.Join "static" $path)) -}}
+            {{- errorf "Cannot find data: '%s' at %s" $path $.Position -}}
+            {{- $error = true -}}
+        {{- end -}}
+    {{- end -}}
+{{ else if and $data (not (fileExists (path.Join "static" $data))) -}}
+    {{- errorf "Cannot find data: '%s' at %s" $data .Position -}}
+    {{- $error = true -}}
+{{- end -}}
+
+<!-- Main code -->
+{{- if not $error -}}
+    {{/* Register the lottie module as a page dependency, so the page's script handler includes
+         its assets without requiring `modules = ["lottie"]` in front matter. */}}
+    {{- partial "utilities/AddModule.html" (dict "page" .Page "module" "lottie") -}}
+    {{/*
+        The "autoplay" argument always carries a schema default of false, so it is never nil by
+        the time it reaches here. Only fall back to the deprecated "auto" argument when the
+        caller genuinely left "autoplay" unset (per $result.defaulted); otherwise a caller's
+        explicit autoplay=false would be silently overridden by a stale deprecated value.
+    */}}
+    {{- $autoplay := $args.autoplay -}}
+    {{- if and (in $result.defaulted "autoplay") (ne $args.auto nil) -}}
+        {{- $autoplay = $args.auto -}}
+    {{- end -}}
+    {{ partial "assets/animation.html" (dict
+        "id"             $id
+        "class"          $args.class
+        "loop"           $args.loop
+        "autoplay"       $autoplay
+        "hover"          $args.hover
+        "label"          (or $args.label $args.title)
+        "animation-data" (or $args.animationData $args.data)
+        "mode"           $args.mode
+    ) }}
+{{- end -}}

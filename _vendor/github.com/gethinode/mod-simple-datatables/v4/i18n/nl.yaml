@@ -1,0 +1,26 @@
+- id: tablePlaceholder
+  translation: "Zoeken..."
+- id: tablesSearchTitle
+  translation: "Zoeken in tabel"
+- id: tablesSearchLabel
+  translation: "Zoeken"
+- id: tablesSortHint
+  translation: "Activeer om te sorteren"
+- id: tablesPerPage
+  translation: "resultaten per pagina"
+- id: tablesNoRows
+  translation: "Geen resultaten"
+- id: tablesNoResults
+  translation: "Geen resultaten voor zoekopdracht"
+- id: tablesInfo
+  translation: "Toon {start} tot {end} van {rows} resultaten"
+- id: tablePerPageSelectAll
+  translation: "Alles"
+- id: tableFilterAll
+  translation: "Alles"
+- id: tableFilterLabel
+  translation: "Filteren"
+- id: tablePerPageLabel
+  translation: "per pagina"
+- id: tableInfoCompact
+  translation: "{start}–{end} van {rows}"

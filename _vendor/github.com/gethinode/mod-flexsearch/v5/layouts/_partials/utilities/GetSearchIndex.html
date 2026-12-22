@@ -1,0 +1,6 @@
+{{- /*
+    Returns the URL of the per-language search index asset published by
+    assets/search-index.html. Consumed by the flexsearch runtime bundle to
+    know where to fetch the index data.
+*/ -}}
+{{- return relURL (partial "utilities/GetSearchIndexPath.html" site) -}}
