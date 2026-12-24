@@ -127,7 +127,7 @@
     "cmd-shim": "^9.0.2",
     "cpy-cli": "^7.0.0",
     "eslint": "^10.17.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "husky": "^9.1.7",
     "markdownlint-cli2": "^0.25.0",
     "netlify-plugin-hugo-cache-resources": "^0.2.1",
