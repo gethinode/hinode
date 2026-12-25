@@ -21,6 +21,20 @@
 {{- $target := .target | default "css/main.css" -}}
 {{- $core := .core | default true -}}
 
+{{- /* Bootstrap 5 does not compile with Dart Sass 2, which removed the global color functions. Probe for
+       one of them, as Hugo does not expose the Dart Sass version. The probe fails on purpose, so Hugo
+       never caches a negative result. Other errors, such as a missing binary, surface in toCSS below. */ -}}
+{{- if and $core (eq $transpiler "dartsass") (not $error) -}}
+    {{- $probe := `@use "sass:meta"; @if not meta.function-exists("red") { @error "hinode-sass-unsupported"; }` -}}
+    {{- $probe = resources.FromString "scss/sass-version-probe.scss" $probe | toCSS (dict "transpiler" "dartsass" "targetPath" "css/sass-version-probe.css") -}}
+    {{- with (try $probe.Content).Err -}}
+        {{- if in (printf "%v" .) "hinode-sass-unsupported" -}}
+            {{- errorf "partial [head/stylesheet.html] - Dart Sass 2 or later is not supported, as Bootstrap 5 requires Dart Sass 1.x. Install Dart Sass 1.x and make sure it comes first on your PATH (check with 'sass --version')." -}}
+            {{- $error = true -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+
 {{- $modules := "" -}}
 {{ $config := page.Scratch.Get "modules" }}
 {{ if not $config }}

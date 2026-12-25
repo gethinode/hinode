@@ -218,6 +218,11 @@ function checkSassTranspilers () {
   assert.equal(version.status, 0, version.stderr)
   const [, major, minor] = version.stdout.match(/^hugo v(\d+)\.(\d+)\./)
   const supportsLibSass = Number(major) === 0 && Number(minor) < 170
+  // Bootstrap 5 needs Dart Sass 1.x. On a later version, expect the explicit Hinode error instead.
+  const sass = spawnSync('sass', ['--version'], options)
+  if (sass.error) throw sass.error
+  assert.equal(sass.status, 0, sass.stderr)
+  const supportsDartSass = Number.parseInt(sass.stdout, 10) < 2
 
   const directory = mkdtempSync(path.join(os.tmpdir(), 'hinode-sass-'))
   try {
@@ -237,7 +242,11 @@ function checkSassTranspilers () {
       })
       if (result.error) throw result.error
       const log = result.stdout + result.stderr
-      if (expected) {
+      if (expected === 'dartsass' && !supportsDartSass) {
+        assert.notEqual(result.status, 0, log)
+        assert.match(log, /partial \[head\/stylesheet\.html\].*Dart Sass 2.*Install Dart Sass 1\.x/)
+        assert.doesNotMatch(log, /error calling|TOCSS-DART/)
+      } else if (expected) {
         assert.equal(result.status, 0, log)
         const css = readFileSync(path.join(destination, 'css', 'main.css'), 'utf8')
         assert.ok(css.includes(`.${expected}-fixture`), `expected ${expected} stylesheet for setting '${transpiler}'`)
