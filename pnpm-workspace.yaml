@@ -13,6 +13,9 @@ minimumReleaseAgeExclude:
 #   destination-symlink overwrite (GHSA-vwc7-r8mq-g2x9).
 # tar: use the patched v8 extractor for hugo-extended. The installer runs on
 #   Node 24, which satisfies tar v8’s Node 22 minimum.
+#   Require >=8.1.9 for CVE-2026-162092, CVE-2026-162048 and CVE-2026-162009.
+# minimatch: require >=11.0.25 on major 11 for the superlinear compile-time DoS
+#   (GHSA-p9q2-3w37-w9wr).
 # svgo: cssnano > postcss-svgo pulls svgo 4.0.1 (removeScripts high advisory);
 #   force the patched >=4.0.2.
 # brace-expansion: reached through several chains (rimraf > glob > minimatch,
@@ -54,8 +57,8 @@ overrides:
   cross-spawn@6: "^6.0.8"
   cross-spawn@7: "^7.1.1"
   glob@14: "^14.0.6"
-  hugo-extended>tar: "^8.0.2"
-  minimatch@11: "^11.0.10"
+  hugo-extended>tar: "^8.1.9"
+  minimatch@11: "^11.0.25"
   # The Netlify cache plugin only uses glob.sync, which is still available in v14.
   netlify-plugin-hugo-cache-resources>glob: "^14.0.6"
   adm-zip: ">=0.6.1"
